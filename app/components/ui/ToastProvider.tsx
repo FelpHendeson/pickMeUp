@@ -21,7 +21,7 @@ type ToastContextValue = {
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
-const TOAST_TIMEOUT_MS = 3600;
+const TOAST_TIMEOUT_MS = 2600;
 
 function createToastId(): string {
   return `toast_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -76,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         tone,
       };
 
-      setToasts((current) => [entry, ...current].slice(0, 4));
+      setToasts((current) => [entry, ...current].slice(0, 2));
       const timer = window.setTimeout(() => dismissToast(entry.id), TOAST_TIMEOUT_MS);
       timers.current.set(entry.id, timer);
     },

@@ -193,6 +193,7 @@ function mutateState<T extends ActionResult>(
   get: () => GameStore,
   set: (partial: Pick<GameStore, "state" | "source">) => void,
   action: (state: GameState) => T,
+  options?: { silent?: boolean },
 ): T {
   const current = get().state;
   const result = action(current);
@@ -200,7 +201,8 @@ function mutateState<T extends ActionResult>(
     const nextState = commitState(current);
     set({ state: nextState, source: "manual" });
   }
-  emitFeedbackToast(result);
+  // silent: a própria interface já mostra o resultado; falhas continuam gerando aviso.
+  if (!(options?.silent && result.ok)) emitFeedbackToast(result);
   return result;
 }
 
@@ -217,7 +219,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         initializeNarrativeForSession(fresh);
         set({ state: { ...fresh }, saveIssue: null });
         const result = { ok: false, message: "Nenhum save local encontrado neste navegador." } as const;
-        if (!options?.silent) emitFeedbackToast(result);
+        // silent: a própria interface já mostra o resultado; falhas continuam gerando aviso.
+  if (!(options?.silent && result.ok)) emitFeedbackToast(result);
         return result;
       }
 
@@ -230,7 +233,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const backupKey = backupUnreadableSave(message);
         set({ saveIssue: { message, backupKey } });
         const result = { ok: false, message: `${message} O save original foi preservado.` } as const;
-        if (!options?.silent) emitFeedbackToast(result);
+        // silent: a própria interface já mostra o resultado; falhas continuam gerando aviso.
+  if (!(options?.silent && result.ok)) emitFeedbackToast(result);
         return result;
       }
       persistenceBlocked = false;
@@ -243,7 +247,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const backupKey = backupUnreadableSave("JSON inválido");
       set({ saveIssue: { message: "O save local existe, mas não pôde ser lido.", backupKey } });
       const result = { ok: false, message: "Save local existe, mas não pode ser lido. O conteúdo original foi preservado." } as const;
-      if (!options?.silent) emitFeedbackToast(result);
+      // silent: a própria interface já mostra o resultado; falhas continuam gerando aviso.
+  if (!(options?.silent && result.ok)) emitFeedbackToast(result);
       return result;
     }
   },
@@ -274,8 +279,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ state: nextState, source: get().source === "initial" ? "initial" : "manual" });
   },
   assignInfirmaryAttendant: (heroId) => mutateState(get, set, (state) => assignInfirmaryAttendant(state, heroId)),
-  continueNarrative: (sceneId) => mutateState(get, set, (state) => markNarrativeSceneSeen(state, sceneId)),
-  skipNarrative: (sceneId) => mutateState(get, set, (state) => skipNarrativeScene(state, sceneId)),
+  // Cenas narrativas não geram toast: a própria cena fechando já é o retorno visual.
+  continueNarrative: (sceneId) => mutateState(get, set, (state) => markNarrativeSceneSeen(state, sceneId), { silent: true }),
+  skipNarrative: (sceneId) => mutateState(get, set, (state) => skipNarrativeScene(state, sceneId), { silent: true }),
   clearChapterCompletion: () => mutateState(get, set, (state) => clearChapterCompletion(state)),
   exportSave: () => {
     downloadGameStateExport(get().state);
@@ -361,8 +367,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     return result;
   },
   startRepeatTowerBattle: (floor, options) => get().startTowerBattle({ ...options, repeatFloor: floor }),
-  addHeroToFormation: (heroId) => mutateState(get, set, (state) => addHeroToFormation(state, heroId)),
-  removeHeroFromFormation: (heroId) => mutateState(get, set, (state) => removeHeroFromFormation(state, heroId)),
+  addHeroToFormation: (heroId) => mutateState(get, set, (state) => addHeroToFormation(state, heroId), { silent: true }),
+  removeHeroFromFormation: (heroId) => mutateState(get, set, (state) => removeHeroFromFormation(state, heroId), { silent: true }),
   equipItem: (heroId, equipmentId) => mutateState(get, set, (state) => equipItem(state, heroId, equipmentId)),
   unequipItem: (heroId, slot) => mutateState(get, set, (state) => unequipItem(state, heroId, slot)),
   useConsumable: (consumableId, heroId) => mutateState(get, set, (state) => useConsumable(state, consumableId, heroId)),
@@ -371,17 +377,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
   claimDailyMission: (missionId) => mutateState(get, set, (state) => claimDailyMissionReward(state, missionId)),
   claimAchievement: (achievementId) => mutateState(get, set, (state) => claimAchievementReward(state, achievementId)),
   upgradeRelic: (relicId) => mutateState(get, set, (state) => upgradeRelic(state, relicId)),
-  summonHero: (type) => mutateState(get, set, (state) => summonHero(state, type)),
-  useStarterCommonSummon: () => mutateState(get, set, (state) => useStarterCommonSummon(state)),
+  summonHero: (type) => mutateState(get, set, (state) => summonHero(state, type), { silent: true }),
+  useStarterCommonSummon: () => mutateState(get, set, (state) => useStarterCommonSummon(state), { silent: true }),
   prepareInitialSpecialSummon: () => mutateState(get, set, (state) => generateInitialSpecialSummonOptions(state)),
   claimInitialSpecialSummon: (definitionId) =>
-    mutateState(get, set, (state) => claimInitialSpecialSummonOption(state, definitionId)),
+    mutateState(get, set, (state) => claimInitialSpecialSummonOption(state, definitionId), { silent: true }),
   startContractRecruitment: () => mutateState(get, set, (state) => startContractRecruitment(state)),
-  chooseRecruitmentHero: (heroId) => mutateState(get, set, (state) => chooseRecruitmentHero(state, heroId)),
+  chooseRecruitmentHero: (heroId) => mutateState(get, set, (state) => chooseRecruitmentHero(state, heroId), { silent: true }),
   chooseHeroSpecialization: (heroId, specializationKey) =>
     mutateState(get, set, (state) => chooseHeroSpecialization(state, heroId, specializationKey)),
   treatHeroInjuries: (heroId, resourceKey) => mutateState(get, set, (state) => treatHeroInjuries(state, heroId, resourceKey)),
-  assignTrainingFocus: (heroId, focus) => mutateState(get, set, (state) => assignHeroTrainingFocus(state, heroId, focus)),
+  assignTrainingFocus: (heroId, focus) => mutateState(get, set, (state) => assignHeroTrainingFocus(state, heroId, focus), { silent: true }),
   analyzeHero: (heroId) => mutateState(get, set, (state) => analyzeHeroPotential(state, heroId)),
   promoteHero: (heroId) => mutateState(get, set, (state) => promoteHero(state, heroId)),
   progressTraining: () => {
