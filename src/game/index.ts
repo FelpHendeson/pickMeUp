@@ -46,3 +46,4 @@ export * from "./formation";
 export * from "./rewards";
 export * from "./infirmary";
 export * from "./facilities";
+export * from "./vice-master";

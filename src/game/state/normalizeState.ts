@@ -20,6 +20,7 @@ import { normalizeTrainingState } from "../training";
 import { normalizeProficiencyState } from "../proficiencies";
 import { normalizePotentialState } from "../potential";
 import { normalizeInfirmaryState } from "../infirmary/infirmaryRules";
+import { normalizeViceMasterState } from "../vice-master/viceMasterRules";
 import { createInitialState } from "./createInitialState";
 import { normalizeTeamPresets } from "./teamPresets";
 import { CURRENT_SAVE_SCHEMA_VERSION } from "../save/migrations";
@@ -116,6 +117,7 @@ export function ensureStateShape(input?: PartialGameState | null, now = Date.now
   normalizeProficiencyState(merged);
   normalizePotentialState(merged);
   normalizeInfirmaryState(merged, now);
+  normalizeViceMasterState(merged, now);
 
   return merged;
 }

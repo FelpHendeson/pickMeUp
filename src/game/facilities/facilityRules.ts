@@ -1,12 +1,13 @@
 import type { GameState } from "../types";
 import { canSpendResource, spendResource } from "../state/resources";
+import { EQUIPMENT_MAX_ENHANCE, getEnhancedBonusValue } from "../equipment/equipmentFactory";
 
 /**
  * Instalações da sala de espera. O nível de cada uma vive em `state.baseRooms`
  * (já persistido), então construir/melhorar não exige migration.
  * Só instalações com efeito real no domínio podem ser melhoradas.
  */
-export type FacilityId = "infirmary" | "trainingGround";
+export type FacilityId = "infirmary" | "trainingGround" | "forge";
 
 export type FacilityLevelInfo = {
   level: number;
@@ -18,8 +19,10 @@ export type FacilityDefinition = {
   name: string;
   maxLevel: number;
   levels: FacilityLevelInfo[];
-  /** Custo para subir do nível (índice) para o seguinte. */
+  /** Custo para subir do nível (índice) para o seguinte. Índice 0 = construir. */
   upgradeCosts: Array<{ crystals: number; gold: number }>;
+  /** Texto do requisito para construir, quando houver. */
+  requirement?: string;
 };
 
 export const FACILITY_DEFINITIONS: Record<FacilityId, FacilityDefinition> = {
@@ -53,7 +56,26 @@ export const FACILITY_DEFINITIONS: Record<FacilityId, FacilityDefinition> = {
       { crystals: 260, gold: 800 },
     ],
   },
+  forge: {
+    id: "forge",
+    name: "Forja",
+    maxLevel: 2,
+    requirement: "Anexo do Arsenal. Libera ao vencer o andar 10.",
+    levels: [
+      { level: 1, effect: "Aprimora equipamentos até +3." },
+      { level: 2, effect: "Aprimora equipamentos até +5." },
+    ],
+    upgradeCosts: [
+      { crystals: 200, gold: 400 },
+      { crystals: 400, gold: 1200 },
+    ],
+  },
 };
+
+export function isFacilityAvailable(state: Pick<GameState, "baseRooms">, id: FacilityId): boolean {
+  if (id === "forge") return Math.floor(Number(state.baseRooms?.workshop) || 0) >= 1;
+  return true;
+}
 
 export function getFacilityLevel(state: Pick<GameState, "baseRooms">, id: FacilityId): number {
   const definition = FACILITY_DEFINITIONS[id];
@@ -82,6 +104,7 @@ export function getTrainingGroundMultiplier(state: Pick<GameState, "baseRooms">)
 export function upgradeFacility(state: GameState, id: FacilityId): { ok: boolean; message: string } {
   const definition = FACILITY_DEFINITIONS[id];
   if (!definition) return { ok: false, message: "Instalação desconhecida." };
+  if (!isFacilityAvailable(state, id)) return { ok: false, message: definition.requirement ?? "Instalação ainda bloqueada." };
   const cost = getFacilityUpgradeCost(state, id);
   if (!cost) return { ok: false, message: `${definition.name} já está no nível máximo.` };
   if (!canSpendResource(state, "crystals", cost.crystals) || !canSpendResource(state, "gold", cost.gold)) {
@@ -92,4 +115,36 @@ export function upgradeFacility(state: GameState, id: FacilityId): { ok: boolean
   const next = getFacilityLevel(state, id) + 1;
   state.baseRooms[id] = next;
   return { ok: true, message: `[${definition.name} Lv.${next} construída.] ${definition.levels[next - 1].effect}` };
+}
+
+// ---------------- Forja ----------------
+
+export function getForgeMaxEnhance(state: Pick<GameState, "baseRooms">): number {
+  const level = getFacilityLevel(state, "forge");
+  if (level <= 0) return 0;
+  return level === 1 ? 3 : EQUIPMENT_MAX_ENHANCE;
+}
+
+export function getEnhanceCost(item: { rarity: number; enhanceLevel?: number }): { gold: number; fragments: number } {
+  const next = Math.max(0, Math.floor(Number(item.enhanceLevel) || 0)) + 1;
+  return { gold: 60 * next * Math.max(1, item.rarity), fragments: 3 * next };
+}
+
+export function enhanceEquipment(state: GameState, itemId: string): { ok: boolean; message: string } {
+  const item = state.inventory.find((entry) => entry.id === itemId);
+  if (!item) return { ok: false, message: "Item não encontrado." };
+  const cap = getForgeMaxEnhance(state);
+  if (cap <= 0) return { ok: false, message: "Construa a Forja no Arsenal para aprimorar equipamentos." };
+  const current = Math.max(0, Math.floor(Number(item.enhanceLevel) || 0));
+  if (current >= cap) return { ok: false, message: cap < EQUIPMENT_MAX_ENHANCE ? `A Forja Lv.1 só chega a +${cap}.` : "Item no aprimoramento máximo." };
+  const cost = getEnhanceCost(item);
+  if (!canSpendResource(state, "gold", cost.gold) || !canSpendResource(state, "fragments", cost.fragments)) {
+    return { ok: false, message: `Requer ${cost.gold} ouro e ${cost.fragments} fragmentos.` };
+  }
+  spendResource(state, "gold", cost.gold);
+  spendResource(state, "fragments", cost.fragments);
+  const base = item.bonusValue / (1 + 0.15 * current);
+  item.enhanceLevel = current + 1;
+  item.bonusValue = getEnhancedBonusValue(Math.round(base), item.enhanceLevel);
+  return { ok: true, message: `[${item.name} +${item.enhanceLevel}] O bônus subiu para ${item.bonusValue}.` };
 }

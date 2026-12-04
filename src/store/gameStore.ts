@@ -51,6 +51,11 @@ import {
   progressInfirmaryHealing,
   assignInfirmaryAttendant,
   upgradeFacility,
+  enhanceEquipment,
+  assignViceMaster,
+  runViceMasterDuties,
+  getHeroHp,
+  VICE_MASTER_CONFIG,
   type FacilityId,
   type EquipmentSlot,
   type GameState,
@@ -65,6 +70,17 @@ import {
 type InjuryTreatmentResource = keyof typeof import("@/src/game/hero-status/injuries").INJURY_CONFIG.treatmentCosts;
 
 type ActionResult = { ok: boolean; message: string };
+
+export type AbsenceReport = {
+  awayMs: number;
+  viceMasterName: string | null;
+  blockedReason: string | null;
+  collected: Array<{ name: string; reward: string }>;
+  energyGained: number;
+  hpHealed: number;
+  trainingXp: number;
+  trainedHeroes: number;
+};
 type FeedbackToastTone = "default" | "info" | "success" | "warning" | "danger" | "reward" | "arcane";
 
 const GAME_TOAST_EVENT = "ascensao:toast";
@@ -76,6 +92,11 @@ type GameStore = {
   saveIssue: { message: string; backupKey: string | null } | null;
   assignInfirmaryAttendant: (heroId: string | null) => ActionResult;
   upgradeFacility: (id: FacilityId) => ActionResult;
+  enhanceEquipment: (itemId: string) => ActionResult;
+  assignViceMaster: (heroId: string | null) => ActionResult;
+  /** Relatório da última ausência longa (não persistido). */
+  absenceReport: AbsenceReport | null;
+  dismissAbsenceReport: () => void;
   loadLocalSave: (options?: { silent?: boolean }) => { ok: true; state: GameState } | { ok: false; message: string };
   replaceState: (state: PartialGameState) => void;
   resetLocalState: () => void;
@@ -213,6 +234,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   state: createInitialState(),
   source: "initial",
   saveIssue: null,
+  absenceReport: null,
   loadLocalSave: (options) => {
     try {
       const raw = readLocalSave();
@@ -273,14 +295,43 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
   refreshSession: () => {
     const current = get().state;
-    regenerateEnergy(current);
-    progressInfirmaryHealing(current);
-    const trainingResult = progressTrainingForElapsedTime(current);
+    const now = Date.now();
+    const awayMs = now - (current.viceMaster?.lastSeenAt ?? now);
+    const energyBefore = current.resources.energy;
+    const hpBefore = current.heroes.reduce((total, hero) => total + getHeroHp(current, hero).current, 0);
+
+    regenerateEnergy(current, now);
+    progressInfirmaryHealing(current, now);
+    const trainingResult = progressTrainingForElapsedTime(current, now);
     const proficiencyOutcomes = progressProficienciesForTrainingResult(current, trainingResult, trainingResult.generatedAt);
     progressPotentialFromProficiencyOutcomes(current, proficiencyOutcomes, trainingResult.generatedAt);
+
+    let absenceReport: AbsenceReport | null = null;
+    if (current.heroes.length > 0 && awayMs >= VICE_MASTER_CONFIG.absenceMs) {
+      const duties = runViceMasterDuties(current, now);
+      absenceReport = {
+        awayMs,
+        viceMasterName: duties.viceMasterName,
+        blockedReason: duties.blockedReason,
+        collected: duties.collected,
+        energyGained: Math.max(0, current.resources.energy - energyBefore),
+        hpHealed: Math.max(0, current.heroes.reduce((total, hero) => total + getHeroHp(current, hero).current, 0) - hpBefore),
+        trainingXp: trainingResult.xpPerHero,
+        trainedHeroes: trainingResult.trainedHeroIds.length,
+      };
+    }
+    if (current.viceMaster) current.viceMaster.lastSeenAt = now;
+
     const nextState = commitState(current);
-    set({ state: nextState, source: get().source === "initial" ? "initial" : "manual" });
+    set({
+      state: nextState,
+      source: get().source === "initial" ? "initial" : "manual",
+      ...(absenceReport ? { absenceReport } : {}),
+    });
   },
+  enhanceEquipment: (itemId) => mutateState(get, set, (state) => enhanceEquipment(state, itemId)),
+  assignViceMaster: (heroId) => mutateState(get, set, (state) => assignViceMaster(state, heroId)),
+  dismissAbsenceReport: () => set({ absenceReport: null }),
   upgradeFacility: (id) => mutateState(get, set, (state) => upgradeFacility(state, id)),
   assignInfirmaryAttendant: (heroId) => mutateState(get, set, (state) => assignInfirmaryAttendant(state, heroId)),
   // Cenas narrativas não geram toast: a própria cena fechando já é o retorno visual.

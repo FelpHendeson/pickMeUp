@@ -88,17 +88,25 @@ export function generateEquipment(options: GenerateEquipmentOptions = {}): Equip
   };
 }
 
+export const EQUIPMENT_MAX_ENHANCE = 5;
+
+export function getEnhancedBonusValue(baseBonusValue: number, enhanceLevel: number): number {
+  return Math.max(1, Math.round(baseBonusValue * (1 + 0.15 * Math.max(0, enhanceLevel))));
+}
+
 export function normalizeEquipmentItem(input: unknown): EquipmentItem {
   const raw = input && typeof input === "object" ? (input as Partial<EquipmentItem> & Record<string, unknown>) : {};
   const type = normalizeEquipmentSlot(raw.type);
   const rarity = Math.min(5, Math.max(1, Math.floor(Number(raw.rarity) || 1)));
   const bonusStat = normalizeBonusStat(raw.bonusStat);
   const floorNumber = Math.max(1, Math.floor(Number(raw.floorNumber) || 1));
-  const bonusValue = Number.isFinite(Number(raw.floorNumber))
+  const enhanceLevel = Math.max(0, Math.min(EQUIPMENT_MAX_ENHANCE, Math.floor(Number(raw.enhanceLevel) || 0)));
+  const baseBonusValue = Number.isFinite(Number(raw.floorNumber))
     ? getEquipmentBonusValue(bonusStat, rarity, floorNumber)
     : Number.isFinite(Number(raw.bonusValue))
       ? Math.max(1, Math.round(Number(raw.bonusValue)))
       : getEquipmentBonusValue(bonusStat, rarity, floorNumber);
+  const bonusValue = getEnhancedBonusValue(baseBonusValue, enhanceLevel);
 
   return {
     ...raw,
@@ -108,6 +116,7 @@ export function normalizeEquipmentItem(input: unknown): EquipmentItem {
     rarity,
     bonusStat,
     bonusValue,
+    enhanceLevel,
     floorNumber,
     obtainedAt: typeof raw.obtainedAt === "string" ? raw.obtainedAt : new Date().toISOString(),
   };

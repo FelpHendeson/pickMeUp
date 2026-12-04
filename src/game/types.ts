@@ -176,6 +176,8 @@ export type EquipmentItem = {
   rarity: number;
   bonusStat: StatKey;
   bonusValue: number;
+  /** Aprimoramento na Forja (+0 a +5). Multiplica o bônus base em 15% por nível. */
+  enhanceLevel?: number;
   floorNumber?: number;
   obtainedAt?: string;
 };
@@ -496,6 +498,7 @@ export type GameState = {
   lastSavedAt: string | null;
   lastEnergyAt: number;
   infirmary: { attendantHeroId: string | null; lastHealAt: number };
+  viceMaster: { heroId: string | null; lastSeenAt: number };
 };
 
 export type PartialGameState = Partial<GameState> & Record<string, unknown>;

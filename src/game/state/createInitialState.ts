@@ -49,6 +49,7 @@ export function createInitialState(now = Date.now()): GameState {
       trainingGround: 1,
       infirmary: 1,
       workshop: 0,
+      forge: 0,
       missionBoard: 1,
     },
     summonHistory: [],
@@ -74,5 +75,6 @@ export function createInitialState(now = Date.now()): GameState {
     lastSavedAt: null,
     lastEnergyAt: now,
     infirmary: { attendantHeroId: null, lastHealAt: now },
+    viceMaster: { heroId: null, lastSeenAt: now },
   };
 }
