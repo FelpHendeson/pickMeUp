@@ -3,7 +3,7 @@
  * assets estáticos do Next (/_next/static) e ícones: cache-first, pois têm hash no nome.
  * O save vive no localStorage; nada do jogo depende de rede depois do primeiro carregamento.
  */
-const VERSION = "ecos-v0.15.0";
+const VERSION = "ecos-v0.16.0";
 const SHELL = ["/", "/jogar", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/ArtPickMeUp.webp"];
 
 self.addEventListener("install", (event) => {

@@ -172,6 +172,10 @@ export function normalizeHero(input: unknown): Hero {
     recruitmentTag: typeof raw.recruitmentTag === "string" ? raw.recruitmentTag : "",
     equipment: normalizeEquipmentSlots(raw.equipment),
   };
+  const engraving = raw.engraving as { stat?: unknown; level?: unknown } | null | undefined;
+  if (engraving && typeof engraving.stat === "string" && STAT_KEYS.includes(engraving.stat as keyof Stats)) {
+    hero.engraving = { stat: engraving.stat as keyof Stats, level: Math.max(1, Math.min(3, Math.floor(Number(engraving.level) || 1))) };
+  }
 
   recalculateHeroStats(hero);
   normalizeHeroInjuries(hero);

@@ -57,6 +57,9 @@ import {
   type DailyDungeonRunResult,
   progressRestaurantMeals,
   assignTrainingInstructor,
+  engraveHero,
+  synthesizeEchoes,
+  type Stats,
   enhanceEquipment,
   assignViceMaster,
   runViceMasterDuties,
@@ -121,6 +124,8 @@ type GameStore = {
   startTowerBattle: (options?: RunTowerBattleOptions) => RunTowerBattleResult;
   runDailyDungeon: (dungeonId: string, tierId: string) => DailyDungeonRunResult;
   assignTrainingInstructor: (heroId: string | null) => ActionResult;
+  engraveHero: (heroId: string, stat: keyof Stats) => ActionResult;
+  synthesizeEchoes: (heroIds: string[]) => ActionResult;
   startRepeatTowerBattle: (floor: number, options?: Omit<RunTowerBattleOptions, "repeatFloor">) => RunTowerBattleResult;
   addHeroToFormation: (heroId: string) => ActionResult;
   removeHeroFromFormation: (heroId: string) => ActionResult;
@@ -433,6 +438,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ state: nextState, source: "manual" });
     return result;
   },
+  engraveHero: (heroId, stat) => mutateState(get, set, (state) => engraveHero(state, heroId, stat)),
+  synthesizeEchoes: (heroIds) => mutateState(get, set, (state) => synthesizeEchoes(state, heroIds)),
   assignTrainingInstructor: (heroId) => mutateState(get, set, (state) => assignTrainingInstructor(state, heroId)),
   runDailyDungeon: (dungeonId, tierId) => {
     const current = get().state;

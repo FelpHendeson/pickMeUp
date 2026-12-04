@@ -165,6 +165,8 @@ export type Hero = {
   battlesSinceLastUsed: number;
   lastUsedAt: number | null;
   specializationKey: string | null;
+  /** Gravação (3★+): um atributo marcado com bônus percentual, níveis 1–3. */
+  engraving?: { stat: keyof Stats; level: number } | null;
   recruitmentTag: string;
   equipment: EquipmentSlots;
 };

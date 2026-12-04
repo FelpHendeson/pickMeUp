@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Ascensão dos Ecos é um RPG web single-player em Alpha 0.15.0, instalável como PWA.
+Ascensão dos Ecos é um RPG web single-player em Alpha 0.16.0, instalável como PWA.
 
 Stack:
 
@@ -36,7 +36,7 @@ Não mover regra de domínio para componente para ganhar velocidade momentânea.
 Estado atual:
 
 - `saveVersion: 1`;
-- `schemaVersion: 10`.
+- `schemaVersion: 11`.
 
 Campo persistido novo exige avaliar:
 
@@ -61,11 +61,11 @@ Estilos ficam **só** em `app/styles/game.css`. Não crie outro design system ne
 
 ## Estado de produto relevante
 
-Já existem: roster único, invocação sem duplicatas, onboarding 5+especial, readiness, Lobby Vivo, treino, proficiências, potencial, promoção 1★→2★ e Rota da Primeira Ascensão.
+Já existem: roster único, invocação sem duplicatas, onboarding 5+especial, readiness, Lobby Vivo, treino, proficiências, potencial, promoção 1★→5★ e Rota da Primeira Ascensão.
 
 Não reimplemente esses sistemas sob outro nome.
 
-Vice-Mestre, Forja e instalações ampliáveis existem desde a 0.12. Portal Diário (0.14), técnicas de treino, instrutor e Restaurante (0.15) existem. Alojamento, trabalhos do Lobby, síntese e promoções superiores ainda são visão futura.
+Vice-Mestre, Forja e instalações ampliáveis existem desde a 0.12. Portal Diário (0.14), técnicas de treino, instrutor e Restaurante (0.15) existem. Câmara de Síntese, Gravação e promoções até 5★ existem desde a 0.16. Alojamento e trabalhos do Lobby ainda são visão futura.
 
 ## Validação
 

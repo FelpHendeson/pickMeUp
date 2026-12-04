@@ -462,3 +462,9 @@ Custos exatos em `src/game/facilities/facilityRules.ts`. O nível fica em `baseR
 - Bônus de treino por foco: `(nível - 1) × 0,5%` + 3% no nível 5 + 5% no nível 10, aplicado aos atributos do foco; soma entre focos.
 - Instrutor: nível mínimo 10; bônus +1 XP/bloco (+2 no foco da classe do instrutor); inativo na formação ou em expedição; não treina enquanto instrui.
 - Restaurante: níveis 1–3, intervalo 15/10/6 min, teto de moral 70/85/100, ignora heróis em expedição, offline máx. 8 h.
+
+## Síntese, promoções e Gravação (0.16)
+
+- Síntese: 3 Ecos (sem `definitionId`), mesma raridade ≤ 4★, fora de formação/expedição; resultado Eco R+1, nível = ⌊maior nível × 0,5⌋; custo 300·R² ouro + 15·R essência; desbloqueio andar 11 alcançado.
+- Promoção: todas as faixas 1★→5★ executáveis; custos em `PROMOTION_TIER_REQUIREMENTS`; recursos só são gastos se a promoção acontece.
+- Gravação: a partir de 3★, um atributo, +4%/nível até 3; custo 500·N ouro + 6·N fragmentos de eco; trocar atributo volta ao nível 1.

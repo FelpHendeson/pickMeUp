@@ -4,7 +4,14 @@
 **Versão:** 0.13.0
 **Branch canônica:** `master`
 
-## 0. Entrega 0.15 — Fase 3 (parte 1): treino com efeito real, instrutor e Restaurante
+## 0. Entrega 0.16 — Fase 4: Síntese, ascensão até 5★ e Gravação
+
+- **Câmara de Síntese** (`src/game/synthesis`, tela em Altares e "Mais"): abre ao vencer o andar 10. Três Ecos de Moebius da mesma raridade (1★–4★), fora do grupo de ataque e de expedição, viram um Eco de raridade +1 com metade do maior nível dos materiais. Custo: 300×R² ouro e 15×R essência. Heróis da obra nunca entram. Confirmação obrigatória; referências (Vice-Mestre, instrutor, enfermeiro, treino, presets) são limpas e os equipamentos voltam ao depósito.
+- **Promoções reais até 5★**: 2★→3★ (600 ouro, 40 essência, 30 fragmentos), 3★→4★ (2000 ouro, 120 essência, 80 fragmentos, 6 fragmentos de eco), 4★→5★ (6000 ouro, 300 essência, 200 fragmentos, 20 fragmentos de eco). Requisitos de nível, potencial, proficiência, andar e moral continuam os mesmos da prévia.
+- **Gravação** (3★+): marca um atributo com +4% por nível (até 3, custo 500×N ouro e 6×N fragmentos de eco). Trocar o atributo recomeça do nível 1. Entra em `getHeroEffectiveStats`.
+- Save: `schemaVersion` 11 (campo opcional `hero.engraving`).
+
+## 0.0 Entrega 0.15 — Fase 3 (parte 1): treino com efeito real, instrutor e Restaurante
 
 - **Técnicas de treino** (`src/game/training/techniques.ts`): cada nível de foco dá +0,5% nos atributos ligados a ele (Linha de Frente: HP/DEF; Dano: ATK; Defesa: DEF; Suporte e Arcano: FOCO; Mobilidade: SPD; Disciplina: FOCO/SORTE; Sobrevivência: HP). Nível 5 libera a primeira técnica (+3%) e nível 10 a segunda (+5%) — nível 10 completo = +12,5%. Bônus somam todos os focos já treinados e entram em `getHeroEffectiveStats`, logo valem na Torre, no Portal Diário e no poder exibido.
 - **Instrutor**: um herói nível 10+ pode instruir o Campo de Treino. Ele não treina enquanto instrui e só ensina quando está na base (fora da formação e de expedição). Alunos ganham +1 XP por bloco de 10 min, +2 quando o foco do aluno é a especialidade da classe do instrutor.
@@ -12,14 +19,14 @@
 - Save: `schemaVersion` 10 (`training.instructorHeroId`, `infirmary.lastMealAt`).
 - Pendente da Fase 3: Alojamento (capacidade) e trabalhos de apoio do Lobby — ficaram para depois porque um limite de capacidade exige regra de transição para rosters que já passam do teto.
 
-## 0.0 Entrega 0.14 — Fase 2: portais e curva da Torre
+## 0.0.1 Entrega 0.14 — Fase 2: portais e curva da Torre
 
 - **Portal Diário** (`src/game/daily-dungeons`): abre ao vencer o andar 5. Três masmorras rotativas por dia da semana — Cofre Submerso (ouro, todo dia), Bosque das Essências (essência; seg/qua/sex/dom) e Mina de Ecos (fragmentos + cristais; ter/qui/sáb/dom). Tiers Baixo/Médio/Alto liberados nos andares 6/16/26. 3 entradas por dia compartilhadas, 4 de energia cada; derrota consome a entrada. Dá XP aos heróis, aplica lesão/moral e persiste HP como a Torre.
 - **Portais de Exploração**: as expedições passaram a ser apresentadas como portais de exploração no Portão da Masmorra (mecânica preservada para não quebrar saves com grupos em campo).
 - **Curva da Torre**: chefes dos andares 30 e 40 deixaram de ser muros. Avatar do Eclipse e Serpente Abissal tiveram atributos reduzidos; o andar 40 perdeu o modificador "Cura reduzida" e troca o Cavaleiro Acorrentado pelo Ceifador do Vazio. Simulação (equipe 5★ equipada, nível recomendado): andar 30 ≈ 67% de vitória, andar 40 ≈ 25% (≈ 88% com +5 níveis).
 - Save: `schemaVersion` 9 (campo `dailyDungeon {dayKey, entries}`).
 
-## 0.0.1 Entrega 0.13 — Fase 1: economia e altares
+## 0.0.2 Entrega 0.13 — Fase 1: economia e altares
 
 Plano de produção: documento "Pick Me Up — sistemas da obra para produzir no Ascensão dos Ecos" (5 fases). Decisões aceitas: sem dinheiro real, Ecos de Moebius para a maioria das invocações, síntese só de Ecos, Torre até 100 em lotes, morte permanente só no Hardcore.
 

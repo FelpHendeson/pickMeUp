@@ -181,7 +181,10 @@ export function BaseScreen() {
       case "portal":
         return {
           text: "O Altar do Ouro e o Altar de Cristais respondem ao chamado do Mestre; nenhum herói se repete. O Altar da Moeda troca ouro por cristais.",
-          actions: [{ label: "Ir aos altares", primary: true, onClick: () => tabTo("portal") }],
+          actions: [
+            { label: "Ir aos altares", primary: true, onClick: () => tabTo("portal") },
+            { label: state.towerFloor >= 11 ? "Câmara de Síntese" : "Câmara de Síntese · andar 10", onClick: () => go({ name: "synthesis" }) },
+          ],
           body: heroesList(room),
         };
       case "barracks":

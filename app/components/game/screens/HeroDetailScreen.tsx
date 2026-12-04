@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import {
+  ENGRAVING_CONFIG,
+  describeEngraving,
+  getEngravingCost,
   CONSUMABLE_DEFINITIONS,
   EQUIPMENT_SLOTS,
   INJURY_CONFIG,
@@ -378,6 +381,8 @@ function GrowthTab({ heroId }: { heroId: string }) {
   const assignTrainingFocus = useGameStore((store) => store.assignTrainingFocus);
   const analyzeHero = useGameStore((store) => store.analyzeHero);
   const promoteHero = useGameStore((store) => store.promoteHero);
+  const engraveHero = useGameStore((store) => store.engraveHero);
+  const hero = state.heroes.find((entry) => entry.id === heroId);
   const training = getHeroTrainingSummary(state, heroId);
   const proficiency = getHeroProficiencySummary(state, heroId);
   const potential = getHeroPotentialReport(state, heroId);
@@ -475,6 +480,43 @@ function GrowthTab({ heroId }: { heroId: string }) {
             </button>
           ) : (
             <p className="tiny faint">{promotion.systemNotice}</p>
+          )}
+        </section>
+      ) : null}
+
+      {hero ? (
+        <section className="card stack-sm">
+          <div className="row between">
+            <strong>Gravação</strong>
+            <span className="chip">{describeEngraving(hero)}</span>
+          </div>
+          {hero.rarity < ENGRAVING_CONFIG.minRarity ? (
+            <p className="tiny faint">Libera em {ENGRAVING_CONFIG.minRarity}★. Grava um atributo com +{ENGRAVING_CONFIG.pctPerLevel * 100}% por nível (até {ENGRAVING_CONFIG.maxLevel}).</p>
+          ) : (
+            <>
+              <p className="tiny muted">
+                Marca um atributo com +{ENGRAVING_CONFIG.pctPerLevel * 100}% por nível. Gravar outro atributo recomeça do nível 1.
+              </p>
+              <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                {(["hp", "atk", "def", "spd", "focus", "luck"] as const).map((stat) => {
+                  const same = hero.engraving?.stat === stat;
+                  const nextLevel = same ? hero.engraving!.level + 1 : 1;
+                  const maxed = nextLevel > ENGRAVING_CONFIG.maxLevel;
+                  const cost = getEngravingCost(Math.min(nextLevel, ENGRAVING_CONFIG.maxLevel));
+                  return (
+                    <button
+                      className={`btn sm ${same ? "arcane" : ""}`}
+                      disabled={maxed || state.resources.gold < cost.gold || state.echoFragments < cost.echoFragments}
+                      key={stat}
+                      onClick={() => engraveHero(heroId, stat)}
+                      type="button"
+                    >
+                      {stat === "focus" ? "FOCO" : stat === "luck" ? "SORTE" : stat.toUpperCase()} {maxed ? "máx" : `· ${cost.gold}◈ ${cost.echoFragments}✧`}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
         </section>
       ) : null}

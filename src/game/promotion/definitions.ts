@@ -14,7 +14,7 @@ export type PromotionRequirementKey =
   | "injury"
   | "cost";
 
-export type PromotionResourceKey = "gold" | "crystals" | "essence" | "fragments";
+export type PromotionResourceKey = "gold" | "crystals" | "essence" | "fragments" | "echoFragments";
 
 export type PromotionResourceCost = {
   resourceKey: PromotionResourceKey;
@@ -45,7 +45,7 @@ export type PromotionTierRequirement = {
   futureMaterialLabel: string | null;
   // Custo real de recursos. Vazio quando a promocao ainda nao e executavel.
   cost: PromotionResourceCost[];
-  // Marca a unica faixa com promocao real liberada nesta versao (1★ -> 2★).
+  // Faixa com promocao real liberada (todas desde a 0.16).
   promotionAvailable: boolean;
 };
 
@@ -56,6 +56,7 @@ const RESOURCE_LABELS: Record<PromotionResourceKey, string> = {
   crystals: "cristais",
   essence: "essência",
   fragments: "fragmentos",
+  echoFragments: "fragmentos de eco",
 };
 
 export function getPromotionResourceLabel(resourceKey: PromotionResourceKey): string {
@@ -97,8 +98,12 @@ export const PROMOTION_TIER_REQUIREMENTS: readonly PromotionTierRequirement[] = 
     minMorale: 45,
     requireNoInjury: true,
     futureMaterialLabel: null,
-    cost: [],
-    promotionAvailable: false,
+    cost: [
+      { resourceKey: "gold", amount: 600 },
+      { resourceKey: "essence", amount: 40 },
+      { resourceKey: "fragments", amount: 30 },
+    ],
+    promotionAvailable: true,
   },
   {
     targetRarity: 4,
@@ -111,8 +116,13 @@ export const PROMOTION_TIER_REQUIREMENTS: readonly PromotionTierRequirement[] = 
     minMorale: 50,
     requireNoInjury: true,
     futureMaterialLabel: null,
-    cost: [],
-    promotionAvailable: false,
+    cost: [
+      { resourceKey: "gold", amount: 2000 },
+      { resourceKey: "essence", amount: 120 },
+      { resourceKey: "fragments", amount: 80 },
+      { resourceKey: "echoFragments", amount: 6 },
+    ],
+    promotionAvailable: true,
   },
   {
     targetRarity: 5,
@@ -124,9 +134,14 @@ export const PROMOTION_TIER_REQUIREMENTS: readonly PromotionTierRequirement[] = 
     minTowerFloor: 25,
     minMorale: 55,
     requireNoInjury: true,
-    futureMaterialLabel: "Material de Eco",
-    cost: [],
-    promotionAvailable: false,
+    futureMaterialLabel: null,
+    cost: [
+      { resourceKey: "gold", amount: 6000 },
+      { resourceKey: "essence", amount: 300 },
+      { resourceKey: "fragments", amount: 200 },
+      { resourceKey: "echoFragments", amount: 20 },
+    ],
+    promotionAvailable: true,
   },
 ];
 

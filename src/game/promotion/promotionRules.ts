@@ -16,7 +16,7 @@ import {
 } from "./definitions";
 
 export const PROMOTION_UNAVAILABLE_ABOVE_TARGET =
-  "Promoção real acima de 2★ ainda não está disponível nesta versão.";
+  "Promoção indisponível para esta faixa.";
 
 export type HeroPromotionPreview = {
   heroId: string;
@@ -73,7 +73,7 @@ export function getPromotionRequirementsForHero(state: GameState, heroId: string
       buildRequirement(
         "rarity",
         "Raridade máxima",
-        "Este herói já está no limite de ascensão disponível nesta versão.",
+        "Este herói já está no limite de ascensão.",
         true,
         PROMOTION_MAX_RARITY,
         PROMOTION_MAX_RARITY,
@@ -299,19 +299,16 @@ export function getPromotionRecommendations(
     recommendations.push("Acumule os recursos necessários antes de confirmar a ascensão.");
   }
 
-  const isPromotableTier = preview.currentRarity === 1 && preview.targetRarity === 2;
-  if (isPromotableTier) {
+  if (preview.targetRarity !== null) {
     if (preview.readiness === "ready") {
-      recommendations.push("Promoção para 2★ disponível: confirme para ascender o herói.");
+      recommendations.push(`Promoção para ${preview.targetRarity}★ disponível: confirme para ascender o herói.`);
     } else if (preview.readiness === "almost") {
-      recommendations.push("Quase pronto para 2★: complete o requisito restante e garanta o custo.");
+      recommendations.push(`Quase pronto para ${preview.targetRarity}★: complete o requisito restante e garanta o custo.`);
     }
-  } else if (preview.readiness === "ready" || preview.readiness === "almost") {
-    recommendations.push("A promoção real acima de 2★ ainda não está disponível; use esta prévia para planejar o investimento.");
   }
 
   if (recommendations.length === 0 && preview.targetRarity !== null) {
-    recommendations.push("Continue desenvolvendo o herói; a ascensão real será liberada em etapa futura.");
+    recommendations.push("Continue desenvolvendo o herói para cumprir os requisitos da próxima ascensão.");
   }
 
   return recommendations;
@@ -321,7 +318,7 @@ function buildTitle(readiness: PromotionReadiness, targetRarity: number | null):
   if (targetRarity === null) return "Limite de ascensão";
   switch (readiness) {
     case "ready":
-      return `Pronto para ${targetRarity}★ (prévia)`;
+      return `Pronto para ${targetRarity}★`;
     case "almost":
       return `Quase pronto para ${targetRarity}★`;
     case "blocked":
@@ -338,13 +335,13 @@ function buildSummary(
   isLowRarity: boolean,
 ): string {
   if (targetRarity === null) {
-    return `${hero.name} já está no teto de ascensão (${PROMOTION_MAX_RARITY}★) disponível nesta versão.`;
+    return `${hero.name} já está no teto de ascensão (${PROMOTION_MAX_RARITY}★).`;
   }
   if (isLowRarity) {
     return `Herói comum (${hero.rarity}★): potencial inicial pouco evidente, mas com rota de ascensão para ${targetRarity}★ se houver investimento em treino, análise e proficiências.`;
   }
   if (readiness === "ready" || readiness === "almost") {
-    return `${hero.name} demonstra sinais claros de preparação para ${targetRarity}★. Parte do potencial já é visível pela raridade, mas a ascensão real ainda não foi liberada.`;
+    return `${hero.name} demonstra sinais claros de preparação para ${targetRarity}★.`;
   }
   return `${hero.name} pode evoluir para ${targetRarity}★ com desenvolvimento contínuo. Esta prévia mostra o que falta antes da promoção real.`;
 }
@@ -363,11 +360,11 @@ export function getHeroPromotionPreview(state: GameState, heroId: string): HeroP
 
   const tier = targetRarity !== null ? getPromotionTierRequirement(targetRarity) : null;
   const cost = tier?.cost ?? [];
-  const promotionAvailable = currentRarity === 1 && targetRarity === 2 && Boolean(tier?.promotionAvailable);
+  const promotionAvailable = targetRarity !== null && Boolean(tier?.promotionAvailable);
 
   const systemNotice = promotionAvailable
-    ? "Promoção 1★ → 2★ disponível nesta versão. Promoções superiores ainda estão em preparação."
-    : "Sistema em preparação: esta tela mostra elegibilidade e projeção. A promoção real será liberada em uma etapa futura.";
+    ? `Promoção ${currentRarity}★ → ${targetRarity}★ disponível. Recursos só são gastos quando a ascensão acontece.`
+    : "Este herói já está no topo da ascensão.";
 
   return {
     heroId,
@@ -402,11 +399,10 @@ export function promoteHero(
 
   const targetRarity = getPromotionTargetRarity(hero);
   if (targetRarity === null) {
-    return { ok: false, message: `${hero.name} já está no limite de ascensão disponível nesta versão.` };
+    return { ok: false, message: `${hero.name} já está no limite de ascensão.` };
   }
 
-  // Apenas 1★ -> 2★ e executavel por enquanto.
-  if (hero.rarity !== 1 || targetRarity !== 2) {
+  if (!getPromotionTierRequirement(targetRarity)?.promotionAvailable) {
     return { ok: false, message: PROMOTION_UNAVAILABLE_ABOVE_TARGET };
   }
 
@@ -415,7 +411,7 @@ export function promoteHero(
     return { ok: false, message: "Não foi possível avaliar a ascensão deste herói." };
   }
   if (!preview.eligible) {
-    return { ok: false, message: `${hero.name} ainda não cumpre os requisitos para ascender a 2★.` };
+    return { ok: false, message: `${hero.name} ainda não cumpre os requisitos para ascender a ${targetRarity}★.` };
   }
 
   // Revalida o custo antes de consumir. Falha nao gasta nada.
@@ -428,8 +424,8 @@ export function promoteHero(
   // Efeitos reais: raridade, limite de nivel e atributos (o multiplicador de raridade sobe).
   const before = { ...hero.stats };
   const hpRatio = Number.isFinite(Number(hero.currentHp)) && before.hp > 0 ? Number(hero.currentHp) / before.hp : 1;
-  hero.rarity = 2;
-  hero.maxLevel = getMaxLevelForRarity(2);
+  hero.rarity = targetRarity;
+  hero.maxLevel = getMaxLevelForRarity(targetRarity);
   recalculateHeroStats(hero);
   hero.currentHp = Math.max(1, Math.round(hero.stats.hp * Math.min(1, hpRatio)));
   const gains = (["hp", "atk", "def", "spd"] as const)
@@ -439,6 +435,6 @@ export function promoteHero(
 
   return {
     ok: true,
-    message: `${hero.name} ascendeu para 2★: limite de nível ${hero.maxLevel}${gains.length ? ` e ${gains.join(", ")}` : ""}.`,
+    message: `${hero.name} ascendeu para ${targetRarity}★: limite de nível ${hero.maxLevel}${gains.length ? ` e ${gains.join(", ")}` : ""}.`,
   };
 }

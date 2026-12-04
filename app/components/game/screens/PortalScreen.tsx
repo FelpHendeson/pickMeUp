@@ -157,6 +157,9 @@ export function PortalScreen() {
             Cada invocação traz um herói que nunca se repete. Os Lendários têm história própria e são raros; os demais são Ecos de Moebius, gerados a partir de
             milhares de padrões.
           </p>
+          <button className="btn block arcane" onClick={() => go({ name: "synthesis" })} type="button">
+            ⟁ Câmara de Síntese {state.towerFloor >= 11 ? "" : "· abre no andar 10"}
+          </button>
           {state.summonHistory.length ? (
             <>
               <SectionTitle title="Últimos chamados" />

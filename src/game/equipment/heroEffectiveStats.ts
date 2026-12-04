@@ -2,6 +2,7 @@ import { applyHeroInjuryModifiers, applyHeroMoraleModifiers } from "../hero-stat
 import { applyRelicStatModifiers } from "../relics";
 import { applySpecializationStatModifiers } from "../specializations";
 import { applyTrainingStatModifiers } from "../training/techniques";
+import { applyEngravingModifiers } from "../synthesis/engraving";
 import type { EquipmentItem, EquipmentSlot, GameState, Hero, Stats } from "../types";
 import { normalizeEquipmentSlots } from "../heroes";
 import { EQUIPMENT_SLOTS } from "./definitions";
@@ -32,6 +33,7 @@ export function getHeroEffectiveStats(state: GameState | null, hero: Hero): Stat
 
   applySpecializationStatModifiers(stats, hero);
   if (state) applyTrainingStatModifiers(stats, state, hero);
+  applyEngravingModifiers(stats, hero);
   if (state) applyRelicStatModifiers(stats, state);
   applyHeroInjuryModifiers(stats, hero);
   applyHeroMoraleModifiers(stats, hero);
