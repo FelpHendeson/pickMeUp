@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   FACILITY_DEFINITIONS,
   RELIC_DEFINITIONS,
@@ -30,6 +31,25 @@ import { routeFromLegacyTab, useNav } from "../nav";
 import { Sheet } from "../ui";
 import { LOCATION_TO_ROOM, LobbyScene, type RoomId, type RoomView } from "../lobby/LobbyScene";
 
+// three.js só carrega na aba da Guilda, e nunca no servidor.
+const Lobby3D = dynamic(() => import("../lobby/Lobby3D"), {
+  ssr: false,
+  loading: () => <div className="lobby3d lobby3d-loading">[Carregando a sala de espera…]</div>,
+});
+
+function useWebGL(): boolean | null {
+  const [ok, setOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    try {
+      const canvas = document.createElement("canvas");
+      setOk(Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl")));
+    } catch {
+      setOk(false);
+    }
+  }, []);
+  return ok;
+}
+
 type RoomAction = { label: string; primary?: boolean; disabled?: boolean; onClick: () => void };
 
 export function BaseScreen() {
@@ -39,6 +59,7 @@ export function BaseScreen() {
   const [pickingVice, setPickingVice] = useState(false);
   const { go, tabTo } = useNav();
   const [openRoom, setOpenRoom] = useState<RoomId | null>(null);
+  const webgl = useWebGL();
   const now = Date.now();
 
   const lobby = getLobbyLivingReport(state, now);
@@ -273,7 +294,13 @@ export function BaseScreen() {
         </button>
       ) : null}
 
-      <LobbyScene onHero={(heroId) => go({ name: "hero", heroId })} onOpenRoom={setOpenRoom} rooms={rooms} viceMasterId={viceMaster?.id ?? null} />
+      {webgl === false ? (
+        <LobbyScene onHero={(heroId) => go({ name: "hero", heroId })} onOpenRoom={setOpenRoom} rooms={rooms} viceMasterId={viceMaster?.id ?? null} />
+      ) : webgl ? (
+        <Lobby3D onHero={(heroId) => go({ name: "hero", heroId })} onOpenRoom={setOpenRoom} rooms={rooms} viceMasterId={viceMaster?.id ?? null} />
+      ) : (
+        <div className="lobby3d lobby3d-loading">[Carregando a sala de espera…]</div>
+      )}
 
       <section className="sys-window">
         <span className="sys-title">[Registro do Sistema]</span>

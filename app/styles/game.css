@@ -1952,3 +1952,121 @@ body.pref-reduce-motion .prop-portal {
   color: var(--gold-2);
   text-shadow: 0 0 6px rgba(246, 217, 153, 0.8);
 }
+
+/* Sala de espera 3D (three.js) */
+.lobby3d {
+  position: relative;
+  height: min(62dvh, 520px);
+  min-height: 340px;
+  margin: 0 -14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #14101c;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.lobby3d-loading {
+  display: grid;
+  place-items: center;
+  color: var(--sys);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lobby3d-canvas,
+.lobby3d-canvas canvas,
+.lobby3d-labels {
+  position: absolute;
+  inset: 0;
+}
+
+.lobby3d-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+.lobby3d-labels {
+  pointer-events: none;
+}
+
+.lobby3d-plaque {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--sys-2);
+  background: rgba(10, 26, 44, 0.85);
+  border: 1px solid var(--sys-line);
+}
+
+.lobby3d-plaque b {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ember);
+  color: #1a0d07;
+  font-size: 9.5px;
+  display: grid;
+  place-items: center;
+}
+
+.lobby3d-name {
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.lobby3d-controls {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lobby3d-controls button {
+  min-width: 52px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sys-2);
+  background: rgba(10, 26, 44, 0.85);
+  border: 1px solid var(--sys-line);
+}
+
+.lobby3d-hint {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  right: 74px;
+  bottom: 8px;
+  font-size: 10.5px;
+  color: rgba(198, 236, 255, 0.75);
+  pointer-events: none;
+}
+
+@media (min-width: 720px) {
+  .lobby3d {
+    margin: 0;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+  }
+}
