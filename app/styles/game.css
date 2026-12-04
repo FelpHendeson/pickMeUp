@@ -2070,3 +2070,122 @@ body.pref-reduce-motion .prop-portal {
     border: 1px solid var(--line-strong);
   }
 }
+
+/* Altares de invocação (0.13) */
+.altar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+}
+
+.altar-gold {
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(227, 184, 102, 0.18), transparent 60%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  border-color: rgba(227, 184, 102, 0.45);
+}
+
+.altar-crystal {
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(169, 139, 240, 0.24), transparent 60%),
+    linear-gradient(180deg, #221a35, var(--surface));
+  border-color: rgba(169, 139, 240, 0.5);
+}
+
+.altar-sigil {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  border: 2px solid currentColor;
+  box-shadow: 0 0 18px currentColor inset, 0 0 14px currentColor;
+  animation: portal-glow 3.2s ease-in-out infinite;
+}
+
+.altar-gold .altar-sigil {
+  color: var(--gold);
+}
+
+.altar-crystal .altar-sigil {
+  color: var(--violet);
+}
+
+.altar-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.altar-buttons .btn {
+  flex-direction: column;
+  gap: 0;
+  min-height: 50px;
+  padding: 4px;
+  line-height: 1.15;
+}
+
+.altar-buttons .btn small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.reveal-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.reveal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--sys-line);
+  animation: pop 0.4s ease both;
+}
+
+.reveal-cell .crest {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}
+
+.reveal-cell.r4,
+.reveal-burst.r4 {
+  border-color: var(--violet);
+  box-shadow: 0 0 16px rgba(169, 139, 240, 0.55);
+}
+
+.reveal-cell.r5,
+.reveal-burst.r5 {
+  border-color: var(--gold-2);
+  box-shadow: 0 0 22px rgba(246, 217, 153, 0.75);
+}
+
+.reveal-burst {
+  display: inline-grid;
+  place-items: center;
+  justify-self: center;
+  padding: 10px;
+  border-radius: 28px;
+  border: 1px solid var(--sys-line);
+  animation: pop 0.45s ease;
+}
+
+@media (max-width: 380px) {
+  .reveal-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

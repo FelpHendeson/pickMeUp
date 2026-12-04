@@ -91,7 +91,7 @@ export function BaseScreen() {
     const views: Record<RoomId, RoomView> = {
       portal: {
         id: "portal",
-        title: "Portal de Invocação",
+        title: "Altares",
         heroes: byRoom.portal,
         alert: state.initialSummon.commonRemaining > 0 || state.pendingRecruitmentChoice ? "!" : null,
         note: state.initialSummon.commonRemaining > 0 ? `${state.initialSummon.commonRemaining} convocações grátis` : undefined,
@@ -180,8 +180,8 @@ export function BaseScreen() {
     switch (id) {
       case "portal":
         return {
-          text: "O círculo responde ao chamado do Mestre. Heróis únicos atendem; nenhum se repete.",
-          actions: [{ label: "Invocar heróis", primary: true, onClick: () => tabTo("portal") }],
+          text: "O Altar do Ouro e o Altar de Cristais respondem ao chamado do Mestre; nenhum herói se repete. O Altar da Moeda troca ouro por cristais.",
+          actions: [{ label: "Ir aos altares", primary: true, onClick: () => tabTo("portal") }],
           body: heroesList(room),
         };
       case "barracks":

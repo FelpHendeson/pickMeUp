@@ -112,10 +112,14 @@ function buildRoom(id: RoomId, layout: RoomLayout): THREE.Group {
       const inner = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), mat(0x6b4fd8, { emissive: 0x4a32b8, emissiveIntensity: 0.9, transparent: true, opacity: 0.55 }));
       inner.rotation.x = -Math.PI / 2;
       add(inner, 0, 0.22, 0.2);
-      [-2.4, 2.4].forEach((x) => {
+      // Altar do Ouro (esquerda) e Altar de Cristais (direita)
+      [
+        [-2.4, 0xe3b866],
+        [2.4, accent],
+      ].forEach(([x, color]) => {
         add(cylinder(0.18, 0.22, 1.4, 0x4a3d6b), x, 0.9, -0.6);
-        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.25), mat(accent, { emissive: accent, emissiveIntensity: 1 }));
-        add(crystal, x, 1.8, -0.6).userData.float = true;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.25), mat(color, { emissive: color, emissiveIntensity: 1 }));
+        add(gem, x, 1.8, -0.6).userData.float = true;
       });
       break;
     }

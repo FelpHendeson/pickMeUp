@@ -33,7 +33,7 @@ const TABS: Array<{ id: TabId; label: string; icon: string }> = [
   { id: "base", label: "Guilda", icon: "⌂" },
   { id: "heroes", label: "Heróis", icon: "♟" },
   { id: "tower", label: "Torre", icon: "▲" },
-  { id: "portal", label: "Portal", icon: "✺" },
+  { id: "portal", label: "Altares", icon: "✺" },
   { id: "more", label: "Mais", icon: "☰" },
 ];
 

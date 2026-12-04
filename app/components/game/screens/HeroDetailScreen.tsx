@@ -85,6 +85,7 @@ export function HeroDetailScreen({ heroId }: { heroId: string }) {
               </div>
             </div>
             <div className="row wrap" style={{ gap: 4 }}>
+              {hero.definitionId ? <span className="chip gold">Lendário</span> : <span className="chip arcane">Eco de Moebius</span>}
               <span className="chip">{hero.traitName}</span>
               {heroStatusChips(state, hero).map((chip) => (
                 <span className={`chip ${chip.tone}`} key={chip.label}>

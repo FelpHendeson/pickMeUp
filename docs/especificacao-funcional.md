@@ -436,3 +436,14 @@ Custos exatos em `src/game/facilities/facilityRules.ts`. O nível fica em `baseR
 - Um herói pode ser nomeado Vice-Mestre no Saguão.
 - Ausência de 30 min ou mais gera relatório ao voltar. Se houver Vice-Mestre fora de expedição, ele recebe as expedições concluídas.
 - Persistência: `viceMaster.heroId` e `viceMaster.lastSeenAt` (schema 7, migration 6→7).
+
+## Invocação e Altar da Moeda (0.13)
+
+| Altar | Moeda | Raridades | 10x |
+| --- | --- | --- | --- |
+| Ouro | ouro | 1★ 60%, 2★ 30%, 3★ 10% | preço de 9, garante 2★+ |
+| Cristais | cristais | 3★ 85%, 4★ 13%, 5★ 2% | preço de 9, garante 4★+ |
+
+- Garantia: após 29 invocações avançadas sem 4★+, a 30ª é 4★.
+- Herói de autoria só sai quando há um disponível da raridade sorteada, com 40% de chance; senão, Eco de Moebius.
+- Altar da Moeda: oferenda diária 30 cristais (1/dia), câmbio 1.000 ouro → 20 cristais (5/dia), pacote do iniciante 2.000 ouro → 150 cristais + 20 fragmentos (1 vez), tributo semanal 6.000 ouro → 300 cristais (1/semana).

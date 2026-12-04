@@ -1,10 +1,20 @@
 # Estado Atual e Roadmap de Retomada
 
 **Data:** 04/12/2026
-**Versão:** 0.12.0
+**Versão:** 0.13.0
 **Branch canônica:** `master`
 
-## 0. Entrega 0.12 — Sala de Espera no estilo Pick Me Up
+## 0. Entrega 0.13 — Fase 1: economia e altares
+
+Plano de produção: documento "Pick Me Up — sistemas da obra para produzir no Ascensão dos Ecos" (5 fases). Decisões aceitas: sem dinheiro real, Ecos de Moebius para a maioria das invocações, síntese só de Ecos, Torre até 100 em lotes, morte permanente só no Hardcore.
+
+- **Ecos de Moebius** (`src/game/summon/echoes.ts`): heróis gerados com nome único na guilda. O roster de autoria (Lendários) aparece com 40% de chance quando há um da raridade sorteada. Origem derivada de `definitionId`, sem campo novo.
+- **Altar do Ouro** (1★–3★: 60/30/10) e **Altar de Cristais** (3★–5★: 85/13/2). Invocação 1x, 5x e 10x; 10x custa 9 e garante 2★ (ouro) ou 4★ (cristais). **Garantia**: 4★ após 30 invocações avançadas sem 4★+ (`summonPity`).
+- **Altar da Moeda** (`src/game/shop/`): oferenda diária (30 cristais), câmbio 1.000 ouro → 20 cristais (5/dia), pacote do iniciante (único) e tributo semanal. Sem dinheiro real.
+- Save **schema 8** (`summonPity`, `shop`).
+- Removida a regra provisória que completava a missão de invocar com roster esgotado: invocar não esgota mais.
+
+## 0.1 Entrega 0.12 — Sala de Espera no estilo Pick Me Up
 
 O hub deixou de ser cartões e listas. A aba Guilda mostra a **Sala de Espera** em corte, como o Mestre observa a guilda no jogo do manhwa: Portal de Invocação no topo, Quartel e Enfermaria, Campo de Treino e Arsenal, e no térreo o Saguão e o Portão da Masmorra. Os heróis aparecem como figuras chibi (SVG) na sala da sua rotina do Lobby Vivo, com balões de estado (ferido, treinando, descansando, em cura). Tocar numa sala abre uma **janela de sistema** com colchetes; tocar num herói abre a ficha.
 
@@ -15,7 +25,7 @@ O hub deixou de ser cartões e listas. A aba Guilda mostra a **Sala de Espera** 
 - **Forja** (anexo do Arsenal, libera no andar 10): construída com cristais e ouro; aprimora equipamentos até +3 (Lv.1) ou +5 (Lv.2), +15% do bônus base por nível. Campo `enhanceLevel` no item, normalizado com padrão 0.
 - **Vice-Mestre** (nomeado no Saguão): ao voltar após 30 min ou mais, recebe as expedições concluídas e entrega um **relatório de ausência** (energia, HP curado, treino, expedições). Persistência `viceMaster { heroId, lastSeenAt }`, **schema 7**.
 
-## 0.1 Entrega 0.11 — rework mobile, integridade e PWA
+## 0.2 Entrega 0.11 — rework mobile, integridade e PWA
 
 Interface reconstruída do zero em `app/components/game/` (shell, navegação e 13 telas) com um único design system em `app/styles/game.css`. A interface antiga (`app/components/layout`, `heroes`, `tower`, `systems`, `progression`, `inventory`, `settings`, `globals.css`, `mobile.css`, `game-layout.tsx`, `primitives.tsx`) foi removida.
 
