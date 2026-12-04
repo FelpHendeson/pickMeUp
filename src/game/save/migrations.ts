@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from "../config";
 import type { PartialGameState } from "../types";
 
-export const CURRENT_SAVE_SCHEMA_VERSION = 5;
+export const CURRENT_SAVE_SCHEMA_VERSION = 6;
 
 type SaveRecord = Record<string, unknown>;
 type SaveMigration = (save: SaveRecord) => SaveRecord;
@@ -75,6 +75,14 @@ const migrations: Record<number, SaveMigration> = {
     schemaVersion: 5,
     potential: save.potential ?? {
       heroAnalysis: {},
+    },
+  }),
+  5: (save) => ({
+    ...save,
+    schemaVersion: 6,
+    infirmary: save.infirmary ?? {
+      attendantHeroId: null,
+      lastHealAt: Date.now(),
     },
   }),
 };

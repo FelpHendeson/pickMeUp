@@ -195,15 +195,22 @@ export function isLegacyHero(hero: Pick<Hero, "definitionId"> | null | undefined
   return !isHeroFromRoster(hero);
 }
 
-export function getOwnedHeroDefinitionIds(state: Pick<GameState, "heroes">): Set<string> {
+export function getOwnedHeroDefinitionIds(state: Pick<GameState, "heroes"> & Partial<Pick<GameState, "deadHeroes">>): Set<string> {
+  // Heróis únicos caídos no Hardcore continuam ocupando sua vaga no roster.
+  const fallen = (Array.isArray(state.deadHeroes) ? state.deadHeroes : []).map((entry) =>
+    entry && typeof entry === "object"
+      ? ((entry as { definitionId?: unknown }).definitionId ??
+        HERO_ROSTER.find((definition) => definition.name === (entry as { name?: unknown }).name)?.definitionId ??
+        null)
+      : null,
+  );
   return new Set(
-    state.heroes
-      .map((hero) => hero.definitionId)
+    [...state.heroes.map((hero) => hero.definitionId), ...fallen]
       .filter((definitionId): definitionId is string => Boolean(definitionId && getHeroDefinitionById(definitionId))),
   );
 }
 
-export function getAvailableHeroDefinitions(state: Pick<GameState, "heroes">): HeroDefinition[] {
+export function getAvailableHeroDefinitions(state: Pick<GameState, "heroes"> & Partial<Pick<GameState, "deadHeroes">>): HeroDefinition[] {
   const ownedDefinitionIds = getOwnedHeroDefinitionIds(state);
   return HERO_ROSTER.filter((definition) => !ownedDefinitionIds.has(definition.definitionId));
 }

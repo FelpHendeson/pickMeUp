@@ -189,6 +189,7 @@ export function resolveHardcoreDeaths(
     const hero = state.heroes[heroIndex];
     const memorialEntry = {
       id: hero.id,
+      definitionId: hero.definitionId ?? null,
       name: hero.name,
       classKey: hero.classKey,
       rarity: hero.rarity,

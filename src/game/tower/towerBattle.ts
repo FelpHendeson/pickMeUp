@@ -23,6 +23,8 @@ import {
 } from "../missions";
 import { grantTowerVictoryRewards } from "../rewards";
 import { canSpendResource, spendResource } from "../state/resources";
+import { regenerateEnergy } from "../state/energy";
+import { getWeeklyEnemyOptions } from "../weekly-events";
 import {
   activatePlannedTowerPostEvent,
   applyAndConsumeTowerBattleEffects,
@@ -239,8 +241,11 @@ export function runTowerBattle(state: GameState, options: RunTowerBattleOptions 
     }
   }
 
+  regenerateEnergy(state);
+  const energyWasFull = state.resources.energy >= (state.resources.maxEnergy || GAME_CONFIG.maxEnergy);
   spendResource(state, "energy", GAME_CONFIG.towerEnergyCost);
-  state.lastEnergyAt = Date.now();
+  // Só reinicia o relógio quando a energia estava cheia; senão preserva a regeneração parcial.
+  if (energyWasFull) state.lastEnergyAt = Date.now();
   state.pendingTowerDifficultyMode = null;
 
   const floorModifiers = applyDifficultyToBattleModifiers(getFloorModifierValues(floorData), difficultyMode);
@@ -249,7 +254,7 @@ export function runTowerBattle(state: GameState, options: RunTowerBattleOptions 
     permanentDeathChance?: number;
   };
   const playerTeam = createPlayerTeam(formationHeroes, state);
-  const rawEnemies = createEnemiesForFloor(floorNumber, { difficultyMode });
+  const rawEnemies = createEnemiesForFloor(floorNumber, { difficultyMode, ...getWeeklyEnemyOptions() });
   const enemyTeam = toBattleUnits(rawEnemies);
   const introLines = buildTowerBattleIntro(floorNumber, floorData!, playerTeam, enemyTeam, isRepeat, difficultyMode);
 

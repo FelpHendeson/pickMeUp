@@ -29,6 +29,8 @@ export type EnemyUnit = {
 export type CreateEnemyUnitOptions = {
   difficultyMode?: unknown;
   weeklyEnemyAtkMultiplier?: number;
+  /** Número exibido quando o mesmo inimigo aparece mais de uma vez (0 = sem número). */
+  duplicateNumber?: number;
 };
 
 export const ENEMY_ARCHETYPES: Record<string, EnemyArchetype> = {
@@ -167,7 +169,7 @@ export function createEnemyUnit(
 
   return {
     id: `enemy_${floorNumber}_${index}_${enemyKey}`,
-    name: index > 0 ? `${archetype.name} ${index + 1}` : archetype.name,
+    name: options.duplicateNumber ? `${archetype.name} ${options.duplicateNumber}` : archetype.name,
     side: "enemy",
     enemyKey,
     role: archetype.role,

@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  assignInfirmaryAttendant,
+  getInfirmaryHealRate,
+  getWeeklyTowerRewardOptions,
+  progressInfirmaryHealing,
   addConsumable,
   addEquipmentToInventory,
   addHeroToFormation,
@@ -302,7 +306,7 @@ test("migration v0 normaliza save legado parcial e adiciona defaults atuais", ()
     towerFloor: 8,
   });
 
-  assert.equal(migrated.schemaVersion, 5);
+  assert.equal(migrated.schemaVersion, 6);
   assert.equal(migrated.saveVersion, 1);
 
   const imported = validateImportedSaveData(migrated);
@@ -368,21 +372,21 @@ test("migration preserva sistemas existentes e permite round-trip de importacao"
   const roundTrip = importGameStateFromText(serializeGameStateForExport(imported.state), 2_000);
   assert.equal(roundTrip.ok, true);
   if (!roundTrip.ok) return;
-  assert.equal(roundTrip.state.schemaVersion, 5);
+  assert.equal(roundTrip.state.schemaVersion, 6);
   assert.equal(roundTrip.state.saveVersion, 1);
   assert.equal(roundTrip.state.lastBattle?.id, "legacy_battle");
   assert.equal(roundTrip.state.affinities.legacya_legacyb.xp, 9);
 });
 
 test("migration rejeita schemas e versoes futuras", () => {
-  assert.equal(validateImportedSaveData({ schemaVersion: 6, saveVersion: 1 }).ok, false);
-  assert.equal(validateImportedSaveData({ schemaVersion: 5, saveVersion: 2 }).ok, false);
+  assert.equal(validateImportedSaveData({ schemaVersion: 7, saveVersion: 1 }).ok, false);
+  assert.equal(validateImportedSaveData({ schemaVersion: 6, saveVersion: 2 }).ok, false);
 });
 
 test("nova jornada recebe cinco tickets comuns e uma especial", () => {
   const state = createInitialState();
 
-  assert.equal(state.schemaVersion, 5);
+  assert.equal(state.schemaVersion, 6);
   assert.deepEqual(state.initialSummon, {
     commonRemaining: 5,
     specialAvailable: true,
@@ -827,7 +831,7 @@ test("rotina idle e deterministica, varia por bloco e nao modifica o save", () =
   assert.equal(hero.equipment, equipmentReference);
   assert.equal(hero.injuries, injuriesReference);
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 5);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 6);
 });
 
 test("relatorio idle agrupa areas e entrega contrato pronto para a UI", () => {
@@ -1123,7 +1127,7 @@ test("migration v2 adiciona campo de treino persistido e chega ao schema atual",
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 5);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 6);
   assert.ok(migrated.training);
   assert.deepEqual((migrated.training as { heroProgress: unknown }).heroProgress, {});
 
@@ -1349,7 +1353,7 @@ test("migration v3 adiciona proficiencias persistidas e chega ao schema atual", 
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 5);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 6);
   assert.ok(migrated.proficiencies);
   assert.deepEqual((migrated.proficiencies as { heroProgress: unknown }).heroProgress, {});
 });
@@ -1585,7 +1589,7 @@ test("migration v4 adiciona potencial persistido e chega ao schema atual", () =>
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 5);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 6);
   assert.ok(migrated.potential);
   assert.deepEqual((migrated.potential as { heroAnalysis: unknown }).heroAnalysis, {});
 });
@@ -2054,8 +2058,11 @@ test("promocao real 1 para 2 estrelas altera raridade e maxLevel preservando o r
   assert.equal(hero.maxLevel, getMaxLevelForRarity(2));
   assert.equal(hero.level, levelBefore);
   assert.equal(hero.xp, xpBefore);
-  assert.equal(JSON.stringify(hero.stats), statsBefore);
-  assert.equal(hero.currentHp, hpBefore);
+  // Decisão de design: a promoção eleva atributos via multiplicador de raridade e mantém a proporção de HP.
+  const parsedBefore = JSON.parse(statsBefore);
+  assert.ok(hero.stats.hp > parsedBefore.hp);
+  assert.ok(hero.stats.atk >= parsedBefore.atk);
+  assert.ok((hero.currentHp ?? 0) >= (hpBefore ?? 0));
   assert.equal(JSON.stringify(hero.equipment), equipmentBefore);
   assert.equal(hero.definitionId, definitionBefore);
   assert.equal(hero.classKey, classBefore);
@@ -2190,7 +2197,7 @@ test("preview marca custo como faltante quando nao ha recursos", () => {
 test("promocao nao adiciona campo persistido nem altera schemaVersion", () => {
   const state = createInitialState();
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 5);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 6);
   assert.equal("promotion" in state, false);
 });
 
@@ -2479,7 +2486,7 @@ test("getEarlyObjectiveTrack e puro e nao altera o estado", () => {
 test("trilha inicial nao cria campo persistido nem migration nova", () => {
   const state = createInitialState();
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 5);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 6);
   assert.equal("earlyObjectives" in state, false);
   assert.equal("objectives" in state, false);
 });
@@ -2646,4 +2653,63 @@ test("contrato do Lobby Vivo e consumivel pela UI sem duplicar regra", () => {
     assert.equal(typeof entry.reason, "string");
     assert.equal(typeof entry.targetTab, "string");
   });
+});
+
+// --- Rework 0.11: integridade -------------------------------------------------
+
+test("batalha preserva regeneracao parcial de energia", () => {
+  const state = createInitialState();
+  const hero = createHeroFromDefinition(getHeroDefinitionById("darian_cinder_oath")!);
+  state.heroes.push(hero);
+  state.formation[0] = hero.id;
+  const now = Date.now();
+  state.resources.energy = 20;
+  state.lastEnergyAt = now - GAME_CONFIG.energyRegenMs * 0.8;
+  runTowerBattle(state, { skipEventRoll: true });
+  assert.ok(Date.now() - state.lastEnergyAt >= GAME_CONFIG.energyRegenMs * 0.7, "progresso parcial foi descartado");
+});
+
+test("enfermaria recupera HP com o tempo e responsavel acelera", () => {
+  const base = Date.now();
+  const make = () => {
+    const state = ensureStateShape(createInitialState(base), base);
+    const tank = createHeroFromDefinition(getHeroDefinitionById("elira_stone_vigil")!);
+    const healer = createHeroFromDefinition(getHeroDefinitionById("mirel_white_bell")!);
+    state.heroes.push(tank, healer);
+    tank.currentHp = 1;
+    state.infirmary.lastHealAt = base;
+    return { state, tank, healer };
+  };
+  const passive = make();
+  progressInfirmaryHealing(passive.state, base + 10 * 60 * 1000);
+  const passiveHp = passive.tank.currentHp ?? 0;
+  assert.ok(passiveHp > 1);
+
+  const staffed = make();
+  assignInfirmaryAttendant(staffed.state, staffed.healer.id, base);
+  progressInfirmaryHealing(staffed.state, base + 10 * 60 * 1000);
+  assert.ok((staffed.tank.currentHp ?? 0) > passiveHp);
+
+  staffed.state.formation[0] = staffed.healer.id;
+  assert.equal(getInfirmaryHealRate(staffed.state).attendantActive, false);
+});
+
+test("eventos semanais aplicam ouro e ataque inimigo na luta real", () => {
+  const options = getWeeklyTowerRewardOptions(new Date("2026-12-04T12:00:00Z"));
+  assert.ok(options.towerGoldMultiplier > 1);
+  const preview = getFloorReward(1, options);
+  const base = getFloorReward(1, {});
+  assert.ok(preview.gold > base.gold);
+});
+
+test("heroi unico morto no hardcore nao volta ao portal", () => {
+  const state = createInitialState();
+  state.deadHeroes.push({ id: "x", definitionId: "darian_cinder_oath", name: "Darian" });
+  assert.ok(!getAvailableHeroDefinitions(state).some((d) => d.definitionId === "darian_cinder_oath"));
+});
+
+test("save de schema 5 migra para 6 com enfermaria", () => {
+  const migrated = migrateSaveData({ schemaVersion: 5, saveVersion: 1, heroes: [] });
+  assert.equal(migrated.schemaVersion, 6);
+  assert.ok(migrated.infirmary);
 });

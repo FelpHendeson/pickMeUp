@@ -44,3 +44,4 @@ export * from "./tower-events";
 export * from "./battle";
 export * from "./formation";
 export * from "./rewards";
+export * from "./infirmary";

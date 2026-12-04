@@ -73,5 +73,6 @@ export function createInitialState(now = Date.now()): GameState {
     achievements: normalizeAchievements({}),
     lastSavedAt: null,
     lastEnergyAt: now,
+    infirmary: { attendantHeroId: null, lastHealAt: now },
   };
 }

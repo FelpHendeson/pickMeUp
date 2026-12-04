@@ -9,7 +9,7 @@ import { getFloorReward, isBossFloor, type TowerReward } from "../tower/floors";
 import { getTowerChapterByFloor, isChapterFinalFloor, TOWER_CHAPTERS } from "../tower/chapters";
 import { queueBossAfterNarrative, queueChapterStartNarrative } from "../narrative";
 import { startVeteranRecruitment } from "../recruitment";
-import { getWeeklyEventModifier } from "../weekly-events";
+import { getWeeklyEventModifier, getWeeklyTowerRewardOptions } from "../weekly-events";
 import type { AutoBattleResult, EquipmentItem, GameState } from "../types";
 import type { RandomSource } from "../heroes/heroFactory";
 
@@ -229,7 +229,7 @@ export function grantTowerVictoryRewards(
 ): void {
   const shouldAdvanceFloor = options.advanceFloor !== false;
   const difficultyMode = options.difficultyMode || "normal";
-  const reward = getFloorReward(floorNumber, { difficultyMode, heroXpMultiplier: getWeeklyEventModifier("heroXpMultiplier", 1) });
+  const reward = getFloorReward(floorNumber, { ...getWeeklyTowerRewardOptions(), difficultyMode });
   const heroXpReward = Math.max(1, Math.round(reward.xp * getWeeklyEventModifier("heroXpMultiplier", 1)));
   const crystalDrop = random() < reward.crystalChance ? reward.crystalAmount : 0;
   const echoFragmentDrop = random() < reward.echoFragmentChance ? reward.echoFragmentAmount : 0;

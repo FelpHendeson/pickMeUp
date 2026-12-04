@@ -95,7 +95,13 @@ export function isBossFloor(floorNumber: number): boolean {
 export function createEnemiesForFloor(floorNumber: number, options: CreateEnemyUnitOptions = {}): EnemyUnit[] {
   const floorData = getFloorData(floorNumber);
   if (!floorData) return [];
-  return floorData.enemyKeys.map((enemyKey, index) => createEnemyUnit(enemyKey, floorNumber, index, floorData, options));
+  const totals = floorData.enemyKeys.reduce<Record<string, number>>((acc, key) => ({ ...acc, [key]: (acc[key] || 0) + 1 }), {});
+  const seen: Record<string, number> = {};
+  return floorData.enemyKeys.map((enemyKey, index) => {
+    seen[enemyKey] = (seen[enemyKey] || 0) + 1;
+    const duplicateNumber = totals[enemyKey] > 1 && seen[enemyKey] > 1 ? seen[enemyKey] : 0;
+    return createEnemyUnit(enemyKey, floorNumber, index, floorData, { ...options, duplicateNumber });
+  });
 }
 
 export function getFloorReward(floorNumber: number, options: TowerRewardOptions = {}): TowerReward {

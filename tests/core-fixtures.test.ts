@@ -289,14 +289,14 @@ test("inimigos de andares-chave preservam nomes, energia e atributos", () => {
       energy: 45,
     },
     {
-      name: "Ceifador do Vazio 2",
+      name: "Ceifador do Vazio",
       enemyKey: "voidReaver",
       level: 15,
       stats: { hp: 581, atk: 165, def: 53, spd: 56, focus: 51, luck: 34 },
       energy: 30,
     },
     {
-      name: "Vidente Cristalino 3",
+      name: "Vidente Cristalino",
       enemyKey: "crystalSeer",
       level: 15,
       stats: { hp: 450, atk: 111, def: 47, spd: 51, focus: 84, luck: 30 },

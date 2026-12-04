@@ -495,6 +495,7 @@ export type GameState = {
   achievements: AchievementState;
   lastSavedAt: string | null;
   lastEnergyAt: number;
+  infirmary: { attendantHeroId: string | null; lastHealAt: number };
 };
 
 export type PartialGameState = Partial<GameState> & Record<string, unknown>;

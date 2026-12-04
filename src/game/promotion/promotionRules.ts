@@ -1,4 +1,4 @@
-import { getMaxLevelForRarity } from "../heroes/heroFactory";
+import { getMaxLevelForRarity, recalculateHeroStats } from "../heroes/heroFactory";
 import { getHeroPotentialReport } from "../potential";
 import { getHeroProficiencySummary } from "../proficiencies";
 import { canSpendResource, spendResource } from "../state/resources";
@@ -425,12 +425,20 @@ export function promoteHero(
   }
   preview.cost.forEach((entry) => spendResource(state, entry.resourceKey, entry.amount));
 
-  // Efeitos reais: apenas raridade e limite de nivel. Nada mais e recalculado.
+  // Efeitos reais: raridade, limite de nivel e atributos (o multiplicador de raridade sobe).
+  const before = { ...hero.stats };
+  const hpRatio = Number.isFinite(Number(hero.currentHp)) && before.hp > 0 ? Number(hero.currentHp) / before.hp : 1;
   hero.rarity = 2;
   hero.maxLevel = getMaxLevelForRarity(2);
+  recalculateHeroStats(hero);
+  hero.currentHp = Math.max(1, Math.round(hero.stats.hp * Math.min(1, hpRatio)));
+  const gains = (["hp", "atk", "def", "spd"] as const)
+    .map((key) => ({ key, delta: hero.stats[key] - before[key] }))
+    .filter((entry) => entry.delta > 0)
+    .map((entry) => `${entry.key.toUpperCase()} +${entry.delta}`);
 
   return {
     ok: true,
-    message: `${hero.name} ascendeu para 2★. A promoção aumentou o limite de nível, mas não alterou atributos brutos nesta etapa.`,
+    message: `${hero.name} ascendeu para 2★: limite de nível ${hero.maxLevel}${gains.length ? ` e ${gains.join(", ")}` : ""}.`,
   };
 }
