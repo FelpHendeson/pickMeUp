@@ -1,9 +1,31 @@
 # Estado Atual e Roadmap de Retomada
 
-**Data:** 25/08/2026
-**Versão:** 0.10.0  
-**Branch canônica:** `master`  
-**Baseline de origem:** `4cd38eb` — `fix: melhora responsividade mobile da interface de jogo`
+**Data:** 04/12/2026
+**Versão:** 0.11.0
+**Branch canônica:** `master`
+
+## 0. Entrega 0.11 — rework mobile, integridade e PWA
+
+Interface reconstruída do zero em `app/components/game/` (shell, navegação e 13 telas) com um único design system em `app/styles/game.css`. A interface antiga (`app/components/layout`, `heroes`, `tower`, `systems`, `progression`, `inventory`, `settings`, `globals.css`, `mobile.css`, `game-layout.tsx`, `primitives.tsx`) foi removida.
+
+Correções de integridade:
+
+- save ilegível ou de schema futuro é copiado para backup e a escrita fica bloqueada até importar ou recomeçar;
+- cena de abertura aparece já na primeira visita;
+- batalha não descarta a regeneração parcial de energia;
+- Torre Instável e Caçada de Fragmentos aplicam ouro, drops e ATK inimigo na luta real, não só na prévia;
+- promoção 1★→2★ recalcula atributos e informa o ganho (decisão: promoção aumenta atributos);
+- herói único morto no Hardcore não volta ao portal;
+- missão diária de invocação não trava com o roster esgotado;
+- inimigos únicos não recebem número no nome;
+- API de save na nuvem desativada (410) até existir autenticação;
+- Next.js atualizado para 16.4.6 (alertas críticos do `npm audit` resolvidos).
+
+Novo sistema: **Enfermaria** (`src/game/infirmary/`). HP volta 1% do máximo por minuto, inclusive offline (até 24 h). Um responsável livre soma 1,5%/min, ou 3%/min se for sacerdote. Quem está na formação ou em expedição não cuida da sala. Persistência: `infirmary { attendantHeroId, lastHealAt }`, **schema 6**.
+
+PWA: `app/manifest.ts` (abre em `/jogar`), `public/sw.js` (navegação network-first com fallback offline; assets com hash cache-first) e ícones em `public/icons/`. A arte original fica em `design/` e a versão leve em `public/ArtPickMeUp.webp`.
+
+Próximos passos sugeridos: rebalancear chefes dos andares 30 e 40, dar efeito real à Oficina e às demais salas (trabalhos do Lobby), e ligar a narrativa ao elenco.
 
 ## 1. Onde o projeto realmente parou
 

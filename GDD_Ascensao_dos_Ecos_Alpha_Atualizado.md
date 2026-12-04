@@ -390,3 +390,10 @@ A Alpha está no caminho certo quando o jogador:
 - mantém o progresso após atualizações graças às migrations.
 
 O próximo ganho de qualidade não vem de adicionar dez sistemas novos. Vem de fazer os sistemas já existentes parecerem uma experiência única, legível e conectada.
+
+## Atualização 0.11 — Enfermaria, promoção e eventos semanais
+
+- **Enfermaria:** HP volta com o tempo (1%/min); um responsável livre acelera, sacerdotes em dobro. É a primeira sala da guilda com efeito real e o primeiro passo dos trabalhos do Lobby.
+- **Promoção:** subir para 2★ aumenta atributos, não só o limite de nível.
+- **Eventos semanais:** todos os bônus anunciados valem na luta real (ouro, drops, XP e ATK inimigo).
+- **Hardcore:** herói único que morre não volta ao portal.

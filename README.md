@@ -24,32 +24,25 @@ O jogo já possui:
 - treino idle funcional, proficiências, análise de potencial e promoção 1★→2★;
 - Rota da Primeira Ascensão para orientar a primeira sessão;
 - expedições, moral, ferimentos, especializações, afinidade, relíquias, missões, conquistas e biblioteca;
-- rework visual global em andamento, com a **Torre já migrada para o layout focado**;
+- interface mobile-first reconstruída na 0.11 e instalável como PWA;
 - deploy de produção na Vercel com Prisma Postgres conectado.
 
 ## Ponto exato de retomada
 
-A última entrega de produto foi a **Fase 2 do rework de UX/UI**, aplicada à Torre.
+A versão **0.11.0** reconstruiu a interface inteira (mobile-first), corrigiu bugs de integridade e transformou o jogo em **PWA instalável**.
 
-Foi criada a infraestrutura em `app/components/ui/game-layout.tsx`:
-
-- `GamePage`;
-- `GamePageHeader`;
-- `CompactStatStrip`;
-- `PrimaryActionPanel`;
-- `FocusPanel`;
-- `SecondaryInfoGrid`;
-- `DetailDrawer`.
-
-A Torre agora prioriza andar, preparo, risco, energia e uma única ação principal, movendo mapa completo e detalhes extensos para progressive disclosure.
-
-**Próxima etapa recomendada:** aplicar a mesma arquitetura de foco ao módulo **Heróis**, sem alterar regras de gameplay. Depois, consolidar a Base/Lobby e avançar para os módulos restantes.
+- Interface nova em `app/components/game/` com design system único em `app/styles/game.css`.
+- Navegação por cinco abas: Guilda, Heróis, Torre, Portal e Mais. A Guilda é um salão de salas clicáveis.
+- **Enfermaria**: HP volta 1% por minuto; um responsável livre acelera (sacerdote em dobro). Save schema 6.
+- Save local protegido: arquivo ilegível ou de versão futura é preservado em backup e nada é sobrescrito.
+- **Save na nuvem desativado** (`/api/saves` responde 410) até existir autenticação.
+- PWA: `app/manifest.ts`, `public/sw.js` e ícones em `public/icons/`. Instale pelo navegador do celular.
 
 Veja `docs/estado-atual-e-roadmap.md`.
 
 ## Stack
 
-- **Next.js 16.2.6** — aplicação, rotas e API.
+- **Next.js 16.4.6** — aplicação, rotas e API.
 - **React 19.2.6** — interface.
 - **TypeScript 6.0.3** — regras e contratos.
 - **Zustand 5.0.14** — store central.

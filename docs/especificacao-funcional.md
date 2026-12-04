@@ -403,3 +403,16 @@ Uma mudança não pode quebrar:
 - build Next.
 
 Consulte `qa-local-checklist.md` para QA manual.
+
+## Enfermaria e recuperação de HP (0.11)
+
+- O HP perdido em combate persiste entre lutas.
+- Todo herói recupera 1% do HP máximo por minuto, inclusive com o jogo fechado (limite de 24 h acumuladas).
+- A enfermaria aceita um responsável. Livre (fora da formação e de expedições), ele soma 1,5%/min; se for sacerdote, 3%/min.
+- Poção pequena de cura continua restaurando 35% na hora.
+- Persistência: `infirmary.attendantHeroId` e `infirmary.lastHealAt` (schema 6, migration 5→6).
+
+## Promoção 1★→2★ (0.11)
+
+- A promoção eleva o limite de nível e recalcula os atributos pelo multiplicador de raridade, preservando a proporção de HP atual.
+- A mensagem de sucesso informa o novo limite e os ganhos de atributo.

@@ -2,14 +2,14 @@
 
 ## Contexto
 
-Ascensão dos Ecos é um RPG web single-player em Alpha 0.10.0.
+Ascensão dos Ecos é um RPG web single-player em Alpha 0.11.0, instalável como PWA.
 
 Stack:
 
 - Next.js + React + TypeScript;
 - Zustand;
 - localStorage como save principal;
-- Prisma/PostgreSQL opcional para cloud save experimental.
+- Prisma/PostgreSQL opcional; a API de cloud save está desativada até existir autenticação.
 
 `master` é a referência canônica. A branch `migration/next-postgres` é histórica e não deve ser usada como base de novas features.
 
@@ -36,7 +36,7 @@ Não mover regra de domínio para componente para ganhar velocidade momentânea.
 Estado atual:
 
 - `saveVersion: 1`;
-- `schemaVersion: 5`.
+- `schemaVersion: 6`.
 
 Campo persistido novo exige avaliar:
 
@@ -49,19 +49,15 @@ Valores derivados devem preferir cálculo a persistência.
 
 ## UX/UI atual
 
-A direção é **modo foco + progressive disclosure**.
+Desde a 0.11 a interface é **mobile-first** e vive em `app/components/game/`:
 
-Reuse `app/components/ui/game-layout.tsx`:
+- `GameApp.tsx`: shell (HUD, abas, bootstrap do save, narrativa);
+- `nav.tsx`: rotas internas e pilha de navegação;
+- `ui.tsx`: primitivos (`Crest`, `Bar`, `HpBar`, `Sheet`, `ScreenHead`, `Stars`...);
+- `screens/`: uma tela por arquivo;
+- `pwa.tsx`: instalação e registro do service worker.
 
-- `GamePage`;
-- `GamePageHeader`;
-- `CompactStatStrip`;
-- `PrimaryActionPanel`;
-- `FocusPanel`;
-- `SecondaryInfoGrid`;
-- `DetailDrawer`.
-
-A Torre já é o piloto concluído. O próximo alvo de rework é **Heróis**. Não crie outro design system paralelo.
+Estilos ficam **só** em `app/styles/game.css`. Não crie outro design system nem CSS paralelo; estenda os tokens e classes existentes.
 
 ## Estado de produto relevante
 
