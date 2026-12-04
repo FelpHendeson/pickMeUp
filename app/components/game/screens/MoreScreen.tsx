@@ -13,7 +13,8 @@ export function MoreScreen() {
 
   const items: Array<{ route: Route; icon: string; title: string; hint: string; badge?: number }> = [
     { route: { name: "missions" }, icon: "✉", title: "Missões", hint: "Diárias e conquistas", badge: claimable },
-    { route: { name: "expeditions" }, icon: "☽", title: "Expedições", hint: `${state.activeExpeditions.length} em andamento` },
+    { route: { name: "dailyPortal" }, icon: "◈", title: "Portal Diário", hint: "Masmorras rotativas" },
+    { route: { name: "expeditions" }, icon: "☽", title: "Portais de Exploração", hint: `${state.activeExpeditions.length} em andamento` },
     { route: { name: "inventory" }, icon: "⛨", title: "Arsenal", hint: `${state.inventory.length} equipamentos` },
     { route: { name: "infirmary" }, icon: "✚", title: "Enfermaria", hint: "Cura e responsável" },
     { route: { name: "training" }, icon: "⚔", title: "Campo de Treino", hint: "Focos de treino" },

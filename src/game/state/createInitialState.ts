@@ -79,5 +79,6 @@ export function createInitialState(now = Date.now()): GameState {
     viceMaster: { heroId: null, lastSeenAt: now },
     summonPity: { advancedSinceHigh: 0 },
     shop: createShopState(new Date(now)),
+    dailyDungeon: { dayKey: "", entries: 0 },
   };
 }

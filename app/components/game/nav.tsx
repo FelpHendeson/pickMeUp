@@ -14,6 +14,7 @@ export type Route =
   | { name: "infirmary" }
   | { name: "training" }
   | { name: "expeditions" }
+  | { name: "dailyPortal" }
   | { name: "inventory" }
   | { name: "missions" }
   | { name: "relics" }
@@ -25,6 +26,7 @@ const TAB_OF: Record<Route["name"], TabId> = {
   infirmary: "base",
   training: "base",
   expeditions: "base",
+  dailyPortal: "base",
   heroes: "heroes",
   hero: "heroes",
   tower: "tower",

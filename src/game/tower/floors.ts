@@ -80,7 +80,7 @@ export const TOWER_FLOORS: TowerFloor[] = [
   { floor: 37, title: "Desfiladeiro Rubro", recommendedLevel: 19, mechanic: "Ataques pesados", enemyKeys: ["hellboundKnight", "brimstoneBrute", "hellboundKnight"], modifierKeys: ["exposedTeam"], rewardHint: "XP alto" },
   { floor: 38, title: "Capela da Brasa Negra", recommendedLevel: 19, mechanic: "Marca e suporte", enemyKeys: ["cinderWitch", "markedAcolyte", "brimstoneBrute", "ashImp"], modifierKeys: ["reducedHealing", "drainedStart"], rewardHint: "Ouro alto" },
   { floor: 39, title: "Limiar do Abismo", recommendedLevel: 20, mechanic: "Teste final", enemyKeys: ["ashImp", "hellboundKnight", "cinderWitch", "brimstoneBrute"], modifierKeys: ["fastEnemies", "exposedTeam", "reducedHealing"], rewardHint: "Chance muito alta de equipamento" },
-  { floor: 40, title: "Garganta da Serpente", recommendedLevel: 20, mechanic: "Chefe: veneno abissal", enemyKeys: ["abyssalSerpent", "cinderWitch", "hellboundKnight"], modifierKeys: ["drainedStart", "exposedTeam", "reducedHealing"], modifier: "Chefe final do Abismo: a Serpente pressiona toda a equipe com ataques brutais.", rewardHint: "Grande recompensa final do capitulo" },
+  { floor: 40, title: "Garganta da Serpente", recommendedLevel: 20, mechanic: "Chefe: veneno abissal", enemyKeys: ["abyssalSerpent", "cinderWitch", "voidReaver"], modifierKeys: ["drainedStart", "exposedTeam"], modifier: "Chefe final do Abismo: a Serpente pressiona toda a equipe com ataques brutais.", rewardHint: "Grande recompensa final do capitulo" },
 ];
 
 export function getFloorData(floorNumber: number): TowerFloor | null {

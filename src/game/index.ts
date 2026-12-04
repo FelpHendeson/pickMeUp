@@ -48,3 +48,4 @@ export * from "./infirmary";
 export * from "./facilities";
 export * from "./vice-master";
 export * from "./shop";
+export * from "./daily-dungeons";

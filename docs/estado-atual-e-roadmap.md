@@ -4,7 +4,14 @@
 **Versão:** 0.13.0
 **Branch canônica:** `master`
 
-## 0. Entrega 0.13 — Fase 1: economia e altares
+## 0. Entrega 0.14 — Fase 2: portais e curva da Torre
+
+- **Portal Diário** (`src/game/daily-dungeons`): abre ao vencer o andar 5. Três masmorras rotativas por dia da semana — Cofre Submerso (ouro, todo dia), Bosque das Essências (essência; seg/qua/sex/dom) e Mina de Ecos (fragmentos + cristais; ter/qui/sáb/dom). Tiers Baixo/Médio/Alto liberados nos andares 6/16/26. 3 entradas por dia compartilhadas, 4 de energia cada; derrota consome a entrada. Dá XP aos heróis, aplica lesão/moral e persiste HP como a Torre.
+- **Portais de Exploração**: as expedições passaram a ser apresentadas como portais de exploração no Portão da Masmorra (mecânica preservada para não quebrar saves com grupos em campo).
+- **Curva da Torre**: chefes dos andares 30 e 40 deixaram de ser muros. Avatar do Eclipse e Serpente Abissal tiveram atributos reduzidos; o andar 40 perdeu o modificador "Cura reduzida" e troca o Cavaleiro Acorrentado pelo Ceifador do Vazio. Simulação (equipe 5★ equipada, nível recomendado): andar 30 ≈ 67% de vitória, andar 40 ≈ 25% (≈ 88% com +5 níveis).
+- Save: `schemaVersion` 9 (campo `dailyDungeon {dayKey, entries}`).
+
+## 0.0 Entrega 0.13 — Fase 1: economia e altares
 
 Plano de produção: documento "Pick Me Up — sistemas da obra para produzir no Ascensão dos Ecos" (5 fases). Decisões aceitas: sem dinheiro real, Ecos de Moebius para a maioria das invocações, síntese só de Ecos, Torre até 100 em lotes, morte permanente só no Hardcore.
 

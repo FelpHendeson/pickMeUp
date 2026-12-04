@@ -264,7 +264,8 @@ export function BaseScreen() {
           text: `A Masmorra espera no andar ${Math.min(state.towerFloor, 40)}. ${state.activeExpeditions.length ? `${state.activeExpeditions.length} expedição(ões) em campo.` : "Nenhuma expedição em campo."}`,
           actions: [
             { label: formationCount ? "Enviar grupo à Masmorra" : "Montar grupo de ataque", primary: true, onClick: () => (formationCount ? tabTo("tower") : tabTo("heroes")) },
-            { label: readyExpeditions ? "Receber expedições" : "Expedições", onClick: () => go({ name: "expeditions" }) },
+            { label: state.towerFloor >= 6 ? "Portal Diário" : "Portal Diário · andar 5", onClick: () => go({ name: "dailyPortal" }) },
+            { label: readyExpeditions ? "Receber exploração" : "Portais de Exploração", onClick: () => go({ name: "expeditions" }) },
           ],
           body: heroesList(room),
         };

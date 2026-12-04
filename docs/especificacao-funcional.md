@@ -447,3 +447,12 @@ Custos exatos em `src/game/facilities/facilityRules.ts`. O nível fica em `baseR
 - Garantia: após 29 invocações avançadas sem 4★+, a 30ª é 4★.
 - Herói de autoria só sai quando há um disponível da raridade sorteada, com 40% de chance; senão, Eco de Moebius.
 - Altar da Moeda: oferenda diária 30 cristais (1/dia), câmbio 1.000 ouro → 20 cristais (5/dia), pacote do iniciante 2.000 ouro → 150 cristais + 20 fragmentos (1 vez), tributo semanal 6.000 ouro → 300 cristais (1/semana).
+
+
+## Portal Diário (0.14)
+
+- Desbloqueio: `towerFloor >= 6` (andar 5 vencido).
+- Rotação por dia da semana local; masmorra fechada não aceita entrada.
+- Tiers: Baixo (andar 6, inimigos ~8, +60 XP), Médio (andar 16, inimigos ~19, +160 XP), Alto (andar 26, inimigos ~29, +320 XP).
+- Limite: 3 entradas/dia somadas entre masmorras, 4 de energia cada; reinicia na virada do dia local.
+- Recompensa só na vitória; derrota consome energia e entrada.

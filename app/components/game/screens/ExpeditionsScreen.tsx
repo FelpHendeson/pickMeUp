@@ -34,7 +34,7 @@ export function ExpeditionsScreen() {
 
   return (
     <div className="stack">
-      <ScreenHead eyebrow="Portão da guilda" onBack={back} title="Expedições" />
+      <ScreenHead eyebrow="Portão da guilda" onBack={back} title="Portais de Exploração" />
       <p className="small muted">
         Envie até {GAME_CONFIG.maxExpeditionHeroes} heróis fora da Torre. Quanto maior o poder do grupo, maior a recompensa. Heróis em expedição não lutam nem
         cuidam da enfermaria.

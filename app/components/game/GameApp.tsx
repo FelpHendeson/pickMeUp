@@ -22,6 +22,7 @@ import { PortalScreen } from "./screens/PortalScreen";
 import { MoreScreen } from "./screens/MoreScreen";
 import { InfirmaryScreen } from "./screens/InfirmaryScreen";
 import { TrainingScreen } from "./screens/TrainingScreen";
+import { DailyPortalScreen } from "./screens/DailyPortalScreen";
 import { ExpeditionsScreen } from "./screens/ExpeditionsScreen";
 import { InventoryScreen } from "./screens/InventoryScreen";
 import { MissionsScreen } from "./screens/MissionsScreen";
@@ -194,6 +195,8 @@ function RouteView() {
       return <TrainingScreen />;
     case "expeditions":
       return <ExpeditionsScreen />;
+    case "dailyPortal":
+      return <DailyPortalScreen />;
     case "inventory":
       return <InventoryScreen />;
     case "missions":

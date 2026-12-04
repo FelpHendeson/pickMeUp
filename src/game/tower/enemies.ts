@@ -92,7 +92,7 @@ export const ENEMY_ARCHETYPES: Record<string, EnemyArchetype> = {
   eclipseAvatar: {
     name: "Avatar do Eclipse",
     role: "chefe",
-    stats: { hp: 430, atk: 36, def: 20, spd: 10, focus: 20, luck: 10 },
+    stats: { hp: 260, atk: 25, def: 15, spd: 10, focus: 15, luck: 10 },
   },
   ashImp: {
     name: "Diabrete de Cinzas",
@@ -117,7 +117,7 @@ export const ENEMY_ARCHETYPES: Record<string, EnemyArchetype> = {
   abyssalSerpent: {
     name: "Serpente Abissal",
     role: "chefe",
-    stats: { hp: 560, atk: 43, def: 24, spd: 12, focus: 24, luck: 12 },
+    stats: { hp: 248, atk: 21, def: 14, spd: 11, focus: 14, luck: 12 },
   },
 };
 
@@ -138,7 +138,8 @@ export function scaleEnemyStats(baseStats: Stats, floorNumber: number, isBoss: b
 }
 
 export function getEnemyStartingEnergy(enemyKey: string, floorNumber: number, isBoss: boolean): number {
-  if (enemyKey === "shardOracle" || enemyKey === "eclipseAvatar") return 45;
+  if (enemyKey === "shardOracle") return 45;
+  if (enemyKey === "eclipseAvatar") return 30;
   if (isBoss) return 35;
   return floorNumber >= 21 ? 30 : floorNumber >= 9 ? 25 : 0;
 }

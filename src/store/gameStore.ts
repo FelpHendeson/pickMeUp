@@ -53,6 +53,8 @@ import {
   upgradeFacility,
   summonHeroes,
   buyCurrencyAltarOffer,
+  runDailyDungeon,
+  type DailyDungeonRunResult,
   enhanceEquipment,
   assignViceMaster,
   runViceMasterDuties,
@@ -115,6 +117,7 @@ type GameStore = {
   applyPreferences: () => void;
   resolveTowerEventChoice: (choiceId: string) => ActionResult & { startBattle?: boolean; battleStarted?: boolean };
   startTowerBattle: (options?: RunTowerBattleOptions) => RunTowerBattleResult;
+  runDailyDungeon: (dungeonId: string, tierId: string) => DailyDungeonRunResult;
   startRepeatTowerBattle: (floor: number, options?: Omit<RunTowerBattleOptions, "repeatFloor">) => RunTowerBattleResult;
   addHeroToFormation: (heroId: string) => ActionResult;
   removeHeroFromFormation: (heroId: string) => ActionResult;
@@ -422,6 +425,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
 
     const result = runTowerBattle(current, options);
+    const nextState = commitState(current);
+    set({ state: nextState, source: "manual" });
+    return result;
+  },
+  runDailyDungeon: (dungeonId, tierId) => {
+    const current = get().state;
+    const result = runDailyDungeon(current, dungeonId, tierId);
+    if (!result.ok) {
+      emitFeedbackToast(result);
+      return result;
+    }
     const nextState = commitState(current);
     set({ state: nextState, source: "manual" });
     return result;

@@ -500,6 +500,7 @@ export type GameState = {
   infirmary: { attendantHeroId: string | null; lastHealAt: number };
   viceMaster: { heroId: string | null; lastSeenAt: number };
   summonPity: { advancedSinceHigh: number };
+  dailyDungeon: { dayKey: string; entries: number };
   shop: { dayKey: string; weekKey: string; daily: Record<string, number>; weekly: Record<string, number>; lifetime: Record<string, number> };
 };
 
