@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from "../config";
 import type { GameState, TowerEventPhase } from "../types";
 import { getTowerMilestoneInfo } from "./milestones";
+import { buildUpperChapters } from "./upperTower";
 
 export type TowerModifierValues = {
   keys: string[];
@@ -146,6 +147,7 @@ export const TOWER_CHAPTERS: TowerChapter[] = [
     },
     completionReward: { gold: 1600, crystals: 180, essence: 100, fragments: 100, echoFragments: 34, heroContracts: 1 },
   },
+  ...(buildUpperChapters() as TowerChapter[]),
 ];
 
 export const FLOOR_MODIFIERS: Record<string, TowerRegionalModifier> = {

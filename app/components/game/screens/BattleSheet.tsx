@@ -120,7 +120,7 @@ function BattleSummary({ battle, onClose }: { battle: BattleResult; onClose: () 
         rewards.essence ? `${rewards.essence} essência` : "",
         rewards.fragments ? `${rewards.fragments} fragmentos` : "",
         rewards.echoFragments ? `${rewards.echoFragments} ecos` : "",
-        rewards.energyRefund ? `+${rewards.energyRefund} energia` : "",
+        rewards.energyRefund ? `+${rewards.energyRefund} interferência` : "",
         ...(rewards.equipment ?? []).map((item) => item.name),
         ...(rewards.consumables ?? []).map((item) => `${item.name} ×${item.amount}`),
       ].filter(Boolean)

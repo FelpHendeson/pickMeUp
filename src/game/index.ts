@@ -50,3 +50,4 @@ export * from "./vice-master";
 export * from "./shop";
 export * from "./daily-dungeons";
 export * from "./synthesis";
+export * from "./jobs";

@@ -48,7 +48,7 @@ test("configuracao base e estrutura da torre permanecem estaveis", () => {
   assert.deepEqual(plain(GAME_CONFIG), {
     saveKey: "ascensao-dos-ecos-save-v1",
     saveVersion: 1,
-    gameVersion: "0.16.0",
+    gameVersion: "0.17.0",
     commonSummonCost: 100,
     superiorSummonCost: 100,
     towerEnergyCost: 5,
@@ -58,11 +58,11 @@ test("configuracao base e estrutura da torre permanecem estaveis", () => {
     frontSlots: 2,
     maxTowerTeamPresets: 3,
     maxExpeditionTeamPresets: 3,
-    towerMaxFloor: 40,
+    towerMaxFloor: 100,
     maxExpeditionHeroes: 3,
   });
 
-  assert.equal(TOWER_FLOORS.length, 40);
+  assert.equal(TOWER_FLOORS.length, 100);
   assert.equal(TOWER_FLOORS.length, GAME_CONFIG.towerMaxFloor);
   assert.deepEqual(
     TOWER_CHAPTERS.map(({ id, startFloor, endFloor, finalBoss }) => ({ id, startFloor, endFloor, finalBoss })),
@@ -71,6 +71,12 @@ test("configuracao base e estrutura da torre permanecem estaveis", () => {
       { id: "bestial_forest", startFloor: 11, endFloor: 20, finalBoss: "Oraculo Estilhacado" },
       { id: "spectral_crypt", startFloor: 21, endFloor: 30, finalBoss: "Avatar do Eclipse" },
       { id: "infernal_abyss", startFloor: 31, endFloor: 40, finalBoss: "Serpente Abissal" },
+      { id: "drowned_marsh", startFloor: 41, endFloor: 50, finalBoss: "Rainha do Lodo" },
+      { id: "frost_citadel", startFloor: 51, endFloor: 60, finalBoss: "Draco do Inverno" },
+      { id: "mirror_maze", startFloor: 61, endFloor: 70, finalBoss: "Reflexo do Mestre" },
+      { id: "time_desert", startFloor: 71, endFloor: 80, finalBoss: "Faraó Sem Nome" },
+      { id: "broken_sky", startFloor: 81, endFloor: 90, finalBoss: "Arauto da Tempestade" },
+      { id: "moebius_heart", startFloor: 91, endFloor: 100, finalBoss: "Moebius" },
     ],
   );
 });
@@ -78,9 +84,9 @@ test("configuracao base e estrutura da torre permanecem estaveis", () => {
 test("marcos da torre classificam cada salto e expoem orientacao de preparo", () => {
   const floors = Array.from({ length: GAME_CONFIG.towerMaxFloor }, (_, index) => index + 1);
 
-  assert.deepEqual(floors.filter(isTowerMilestoneFloor), [5, 10, 15, 20, 25, 30, 35, 40]);
-  assert.deepEqual(floors.filter(isTowerBlockTestFloor), [5, 15, 25, 35]);
-  assert.deepEqual(floors.filter(isTowerChapterBossFloor), [10, 20, 30, 40]);
+  assert.deepEqual(floors.filter(isTowerMilestoneFloor), Array.from({ length: 20 }, (_, index) => (index + 1) * 5));
+  assert.deepEqual(floors.filter(isTowerBlockTestFloor), [5, 15, 25, 35, 45, 55, 65, 75, 85, 95]);
+  assert.deepEqual(floors.filter(isTowerChapterBossFloor), [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
   assert.deepEqual([1, 4, 6, 9, 11, 39].map(isTowerMilestoneFloor), [false, false, false, false, false, false]);
   assert.equal(getTowerBlockIndex(1), 1);
   assert.equal(getTowerBlockIndex(5), 1);
@@ -147,7 +153,7 @@ test("andares, modificadores e descricoes de recompensa seguem os contratos atua
       recommendedLevel: 1,
       mechanic: "Tutorial",
       modifierSummary: "DEF inimiga +4%",
-      rewardDescription: "63 ouro | 39 XP por heroi | 3 energia recuperada | 3% de fragmentos de eco | 8% de consumivel | 11% de cristais | 9% de equipamento",
+      rewardDescription: "63 ouro | 39 XP por heroi | 3 interferencia recuperada | 3% de fragmentos de eco | 8% de consumivel | 11% de cristais | 9% de equipamento",
     },
     {
       floor: 20,
@@ -155,7 +161,7 @@ test("andares, modificadores e descricoes de recompensa seguem os contratos atua
       recommendedLevel: 10,
       mechanic: "Chefe: marcas multiplas",
       modifierSummary: "curas da equipe -25% | SPD inimiga +6% | marco: HP, ATK e DEF inimigos +18%",
-      rewardDescription: "569 ouro | 343 XP por heroi | 5 energia recuperada | 65% de fragmentos de eco | 38% de consumivel | 34% de cristais | equipamento garantido",
+      rewardDescription: "569 ouro | 343 XP por heroi | 5 interferencia recuperada | 65% de fragmentos de eco | 38% de consumivel | 34% de cristais | equipamento garantido",
     },
     {
       floor: 40,
@@ -164,7 +170,7 @@ test("andares, modificadores e descricoes de recompensa seguem os contratos atua
       mechanic: "Chefe: veneno abissal",
       modifierSummary:
         "herois com -15 energia inicial | equipe recebe +12% dano | ATK inimigo +8% e curas da equipe -8% | marco: HP, ATK e DEF inimigos +18%",
-      rewardDescription: "1190 ouro | 711 XP por heroi | 5 energia recuperada | 65% de fragmentos de eco | 38% de consumivel | 42% de cristais | equipamento garantido",
+      rewardDescription: "1190 ouro | 711 XP por heroi | 5 interferencia recuperada | 65% de fragmentos de eco | 38% de consumivel | 42% de cristais | equipamento garantido",
     },
   ];
 

@@ -8,6 +8,7 @@ import {
   describeReward,
   getEnemyArchetype,
   getFloorData,
+  FLOOR_MISSIONS,
   getFloorModifierSummary,
   getFormationHeroes,
   getTowerChapterByFloor,
@@ -175,6 +176,12 @@ export function TowerScreen() {
             Nível sugerido {floor.recommendedLevel} · {floor.mechanic}
           </p>
           {getFloorModifierSummary(floor) ? <p className="tiny faint">{getFloorModifierSummary(floor)}</p> : null}
+          {floor.mission ? (
+            <div className="sys-box stack-sm" style={{ textAlign: "left" }}>
+              <span className="sys-title">[Missão: {FLOOR_MISSIONS[floor.mission].label}]</span>
+              <span className="small">{FLOOR_MISSIONS[floor.mission].description}</span>
+            </div>
+          ) : null}
           {milestone.type !== "normal" && milestone.warning ? <p className="chip danger" style={{ alignSelf: "center" }}>{milestone.warning}</p> : null}
           <div className="row wrap" style={{ justifyContent: "center", gap: 6, marginTop: 4 }}>
             {floor.enemyKeys.map((key, index) => (
@@ -252,7 +259,7 @@ export function TowerScreen() {
           {formationCount === 0
             ? "Montar formação"
             : state.resources.energy < energyCost
-              ? `Energia insuficiente (${energyCost})`
+              ? `Interferência insuficiente (${energyCost})`
               : `${isCurrent ? "Enfrentar" : "Repetir"} andar ${selected} · ☽ ${energyCost}`}
         </button>
       )}

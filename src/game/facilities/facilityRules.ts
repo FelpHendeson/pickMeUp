@@ -7,7 +7,7 @@ import { EQUIPMENT_MAX_ENHANCE, getEnhancedBonusValue } from "../equipment/equip
  * (já persistido), então construir/melhorar não exige migration.
  * Só instalações com efeito real no domínio podem ser melhoradas.
  */
-export type FacilityId = "infirmary" | "trainingGround" | "forge" | "restaurant";
+export type FacilityId = "infirmary" | "trainingGround" | "forge" | "restaurant" | "lodging";
 
 export type FacilityLevelInfo = {
   level: number;
@@ -54,6 +54,21 @@ export const FACILITY_DEFINITIONS: Record<FacilityId, FacilityDefinition> = {
       { crystals: 0, gold: 0 },
       { crystals: 100, gold: 250 },
       { crystals: 260, gold: 800 },
+    ],
+  },
+  lodging: {
+    id: "lodging",
+    name: "Alojamento",
+    maxLevel: 3,
+    levels: [
+      { level: 1, effect: "A guilda abriga até 40 heróis." },
+      { level: 2, effect: "A guilda abriga até 55 heróis." },
+      { level: 3, effect: "A guilda abriga até 75 heróis." },
+    ],
+    upgradeCosts: [
+      { crystals: 100, gold: 300 },
+      { crystals: 250, gold: 900 },
+      { crystals: 500, gold: 2000 },
     ],
   },
   restaurant: {
@@ -204,4 +219,13 @@ export function progressRestaurantMeals(state: GameState, now = Date.now()): num
   });
   infirmary.lastMealAt = now - last > RESTAURANT_CONFIG.maxOfflineMs ? now : last + meals * interval;
   return gained;
+}
+
+// ---------------- Alojamento ----------------
+
+const LODGING_CAPACITY = [30, 40, 55, 75];
+
+/** Quantos heróis a guilda abriga. Invocações pagas param quando o teto é atingido. */
+export function getRosterCapacity(state: Pick<GameState, "baseRooms">): number {
+  return LODGING_CAPACITY[getFacilityLevel(state, "lodging")] ?? LODGING_CAPACITY[0];
 }

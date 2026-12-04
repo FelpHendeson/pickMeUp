@@ -610,6 +610,8 @@ function executeUnitTurn(unit: BattleUnit, battle: BattleContext): void {
   const enemies = unit.side === "player" ? battle.enemyTeam : battle.playerTeam;
 
   if (unit.hp <= 0) return;
+  // Altares e escoltados não atacam.
+  if (unit.statuses.inert) return;
 
   decrementStatuses(unit);
 
@@ -639,7 +641,33 @@ function createTurnOrder(playerTeam: BattleUnit[], enemyTeam: BattleUnit[]): Bat
     .sort((a, b) => b.stats.spd - a.stats.spd || Math.random() - 0.5);
 }
 
+function findUnit(battle: BattleContext, unitId: string): BattleUnit | undefined {
+  return battle.playerTeam.concat(battle.enemyTeam).find((unit) => unit.id === unitId);
+}
+
+/** true quando o objetivo da missão já decidiu o combate. */
+function isObjectiveSettled(battle: BattleContext): boolean {
+  const objective = battle.modifiers.objective;
+  if (!objective) return false;
+  if (objective.type === "escort") return (findUnit(battle, objective.unitId)?.hp ?? 0) <= 0;
+  if (objective.type === "altar") return (findUnit(battle, objective.unitId)?.hp ?? 0) <= 0;
+  return false;
+}
+
+function applyObjectiveRoundStart(battle: BattleContext): void {
+  const objective = battle.modifiers.objective;
+  if (objective?.type !== "altar") return;
+  const altar = findUnit(battle, objective.unitId);
+  if (!altar || altar.hp <= 0) return;
+  const healed = getLivingUnits(battle.enemyTeam).filter((unit) => unit.id !== altar.id && unit.hp < unit.maxHp);
+  healed.forEach((unit) => {
+    unit.hp = Math.min(unit.maxHp, unit.hp + Math.round(unit.maxHp * objective.healPct));
+  });
+  if (healed.length) addBattleEvent(battle, "heal", `${altar.name} pulsa e restaura os inimigos.`, { actorId: altar.id });
+}
+
 function resolveRound(battle: BattleContext): void {
+  applyObjectiveRoundStart(battle);
   const turnOrder = createTurnOrder(battle.playerTeam, battle.enemyTeam);
 
   for (const unit of turnOrder) {
@@ -647,13 +675,30 @@ function resolveRound(battle: BattleContext): void {
 
     executeUnitTurn(unit, battle);
 
-    if (!hasLivingUnits(battle.playerTeam) || !hasLivingUnits(battle.enemyTeam)) {
+    if (!hasLivingUnits(battle.playerTeam) || !hasLivingUnits(battle.enemyTeam) || isObjectiveSettled(battle)) {
       break;
     }
   }
 }
 
 function resolveBattleResult(battle: BattleContext): BattleResultOutcome {
+  const objective = battle.modifiers.objective;
+  if (objective?.type === "escort") {
+    const escort = findUnit(battle, objective.unitId);
+    if (!escort || escort.hp <= 0) {
+      addBattleEvent(battle, "defeat", "O protegido caiu. A missão de escolta falhou.");
+      return "defeat";
+    }
+  }
+  if (objective?.type === "altar" && (findUnit(battle, objective.unitId)?.hp ?? 1) <= 0 && hasLivingUnits(battle.playerTeam)) {
+    addBattleEvent(battle, "victory", "O altar ruiu. Os inimigos restantes se dispersam.");
+    return "victory";
+  }
+  if (objective?.type === "survival" && battle.round >= objective.rounds && hasLivingUnits(battle.playerTeam)) {
+    addBattleEvent(battle, "victory", `A equipe resistiu por ${objective.rounds} turnos. O portal de saída se abriu.`);
+    return "victory";
+  }
+
   let result: BattleResultOutcome = hasLivingUnits(battle.playerTeam) && !hasLivingUnits(battle.enemyTeam) ? "victory" : "defeat";
 
   if (battle.round >= BATTLE_CONFIG.maxRounds && hasLivingUnits(battle.playerTeam) && hasLivingUnits(battle.enemyTeam)) {
@@ -699,7 +744,9 @@ export function runAutoBattle(
 ): AutoBattleResult {
   const battle = createBattleContext(playerTeam, enemyTeam, introLines, modifiers);
 
-  while (hasLivingUnits(playerTeam) && hasLivingUnits(enemyTeam) && battle.round < BATTLE_CONFIG.maxRounds) {
+  const objective = modifiers.objective;
+  const roundLimit = objective?.type === "survival" ? Math.min(BATTLE_CONFIG.maxRounds, objective.rounds) : BATTLE_CONFIG.maxRounds;
+  while (hasLivingUnits(playerTeam) && hasLivingUnits(enemyTeam) && battle.round < roundLimit && !isObjectiveSettled(battle)) {
     battle.round += 1;
     addBattleEvent(battle, "round", `-- Turno ${battle.round} --`);
     resolveRound(battle);

@@ -4,7 +4,18 @@
 **Versão:** 0.13.0
 **Branch canônica:** `master`
 
-## 0. Entrega 0.16 — Fase 4: Síntese, ascensão até 5★ e Gravação
+## 0. Entrega 0.17 — Hub central e Fase 5 (fim do plano)
+
+- **Hub da guilda**: a aba Guilda virou a tela principal em tela cheia (sem tab bar). Tocar num prédio centraliza a câmera nele e abre um menu flutuante com botões redondos (ações do prédio, Melhorar/Construir, Detalhes), no estilo Clash of Clans/SimCity. Dock inferior: botão grande da Torre + Registro, Heróis, Altares e Mais. A tab bar continua nas demais telas.
+- **Torre até o andar 100** (`src/game/tower/upperTower.ts`): seis capítulos novos — Pântano dos Afogados (41–50), Cidadela de Gelo (51–60), Labirinto de Espelhos (61–70), Deserto do Tempo (71–80), Céu Partido (81–90) e Coração de Moebius (91–100) — com 30 inimigos novos, marcos a cada 5 andares e escala extra de 6% por andar acima do 40. Simulação (equipe 3★/4★/5★ por faixa, equipamento 3★, nível recomendado = andar/2): andares comuns 77–100%, chefes 22–77%.
+- **Missões especiais** nos andares superiores (3º, 7º e 8º de cada capítulo): Sobrevivência (resistir 8 turnos com reforço inimigo), Escolta (o Peregrino não pode cair) e Altar (destruir o Altar Profano, que cura 6% dos inimigos por turno). Implementadas como `BattleModifiers.objective` no motor de combate.
+- **Grupos**: o Portal Diário pode usar qualquer grupo salvo, liberando a formação principal para a Torre.
+- **Alojamento** (Quartel): a guilda abriga 30/40/55/75 heróis; invocações pagas param no teto, com mensagem apontando Alojamento e Síntese.
+- **Trabalhos de apoio** (Quartel → Trabalhos): até 6 heróis fora da formação produzem ouro (Coleta), essência (Pesquisa) ou fragmentos (Garimpo) por hora, até 12 h offline; entram no relatório de ausência.
+- **Poder de Interferência**: nome da energia da conta na interface (a energia de combate dos heróis continua "energia").
+- Save: `schemaVersion` 12 (`jobs`).
+
+## 0.0 Entrega 0.16 — Fase 4: Síntese, ascensão até 5★ e Gravação
 
 - **Câmara de Síntese** (`src/game/synthesis`, tela em Altares e "Mais"): abre ao vencer o andar 10. Três Ecos de Moebius da mesma raridade (1★–4★), fora do grupo de ataque e de expedição, viram um Eco de raridade +1 com metade do maior nível dos materiais. Custo: 300×R² ouro e 15×R essência. Heróis da obra nunca entram. Confirmação obrigatória; referências (Vice-Mestre, instrutor, enfermeiro, treino, presets) são limpas e os equipamentos voltam ao depósito.
 - **Promoções reais até 5★**: 2★→3★ (600 ouro, 40 essência, 30 fragmentos), 3★→4★ (2000 ouro, 120 essência, 80 fragmentos, 6 fragmentos de eco), 4★→5★ (6000 ouro, 300 essência, 200 fragmentos, 20 fragmentos de eco). Requisitos de nível, potencial, proficiência, andar e moral continuam os mesmos da prévia.

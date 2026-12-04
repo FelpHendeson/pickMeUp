@@ -106,7 +106,7 @@ export function describeDailyReward(reward: Partial<Record<AccountResourceKey, n
 
 export type DailyDungeonRunResult = { ok: false; message: string } | { ok: true; message: string; battle: BattleResult; rawBattle: AutoBattleResult };
 
-export function runDailyDungeon(state: GameState, dungeonId: string, tierId: string, date = new Date()): DailyDungeonRunResult {
+export function runDailyDungeon(state: GameState, dungeonId: string, tierId: string, date = new Date(), partyHeroIds?: Array<string | null>): DailyDungeonRunResult {
   const dungeon = DAILY_DUNGEONS.find((entry) => entry.id === dungeonId);
   const tier = DAILY_TIERS.find((entry) => entry.id === tierId);
   if (!dungeon || !tier) return { ok: false, message: "Portal desconhecido." };
@@ -115,13 +115,15 @@ export function runDailyDungeon(state: GameState, dungeonId: string, tierId: str
   if (!isDailyTierUnlocked(state, tier)) return { ok: false, message: `O nível ${tier.name} abre ao alcançar o andar ${tier.requiredTowerFloor}.` };
   if (getDailyEntriesLeft(state, date) <= 0) return { ok: false, message: "As entradas de hoje acabaram. O portal reabre amanhã." };
 
-  const formation = getFormationHeroes(state).filter((hero): hero is Hero => Boolean(hero));
-  if (formation.length === 0) return { ok: false, message: "Monte uma formação antes de entrar no portal." };
+  const formation = (
+    partyHeroIds ? partyHeroIds.map((id) => state.heroes.find((hero) => hero.id === id) ?? null) : getFormationHeroes(state)
+  ).filter((hero): hero is Hero => Boolean(hero));
+  if (formation.length === 0) return { ok: false, message: "Escolha um grupo com heróis antes de entrar no portal." };
   const busy = formation.find((hero) => isHeroOnExpedition(state, hero.id));
   if (busy) return { ok: false, message: `${busy.name} está em expedição.` };
 
   regenerateEnergy(state);
-  if (!canSpendResource(state, "energy", DAILY_DUNGEON_CONFIG.energyCost)) return { ok: false, message: "Energia insuficiente." };
+  if (!canSpendResource(state, "energy", DAILY_DUNGEON_CONFIG.energyCost)) return { ok: false, message: "Poder de Interferência insuficiente." };
   const energyWasFull = state.resources.energy >= (state.resources.maxEnergy || 30);
   spendResource(state, "energy", DAILY_DUNGEON_CONFIG.energyCost);
   if (energyWasFull) state.lastEnergyAt = Date.now();

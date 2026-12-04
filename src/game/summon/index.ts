@@ -1,3 +1,4 @@
+import { getRosterCapacity } from "../facilities/facilityRules";
 import { GAME_CONFIG } from "../config";
 import {
   createHeroFromDefinition,
@@ -390,6 +391,14 @@ export function summonHeroes(
 
   if (!canUsePaidSummon(state)) {
     return { ok: false, cost, message: "Conclua os cinco tickets iniciais e a escolha especial antes de abrir rituais pagos." };
+  }
+  const capacity = getRosterCapacity(state);
+  if (state.heroes.length + size > capacity) {
+    return {
+      ok: false,
+      cost,
+      message: `O Alojamento comporta ${capacity} heróis (${state.heroes.length} na guilda). Amplie o Alojamento no Quartel ou funda Ecos na Câmara de Síntese.`,
+    };
   }
   if (!spendResource(state, cost.resource, cost.amount)) {
     return { ok: false, cost, message: `Recursos insuficientes para invocação ${summonType === "superior" ? "no Altar de Cristais" : "no Altar do Ouro"}.` };

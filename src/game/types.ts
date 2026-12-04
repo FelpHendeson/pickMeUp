@@ -394,7 +394,14 @@ export type BattleEvent = {
   critical?: boolean;
 };
 
+/** Objetivo de missão (Torre superior). Ausente = eliminar todos os inimigos. */
+export type BattleObjective =
+  | { type: "survival"; rounds: number }
+  | { type: "escort"; unitId: string }
+  | { type: "altar"; unitId: string; healPct: number };
+
 export type BattleModifiers = {
+  objective?: BattleObjective | null;
   healingDoneMultiplier?: number;
   playerDamageTakenMultiplier?: number;
   injuryChanceMultiplier?: number;
@@ -503,6 +510,7 @@ export type GameState = {
   viceMaster: { heroId: string | null; lastSeenAt: number };
   summonPity: { advancedSinceHigh: number };
   dailyDungeon: { dayKey: string; entries: number };
+  jobs: import("./jobs/jobRules").JobsState;
   shop: { dayKey: string; weekKey: string; daily: Record<string, number>; weekly: Record<string, number>; lifetime: Record<string, number> };
 };
 

@@ -263,12 +263,12 @@ export function getTowerReadinessChecks(state: GameState, floorNumber: number): 
   const energy = Math.max(0, Math.round(Number(state.resources.energy) || 0));
   const energyCheck: TowerReadinessCheck = {
     key: "energy",
-    label: "Energia",
+    label: "Interferência",
     status: energy >= GAME_CONFIG.towerEnergyCost ? "good" : "bad",
     description:
       energy >= GAME_CONFIG.towerEnergyCost
-        ? `${energy} de energia disponível; a tentativa custa ${GAME_CONFIG.towerEnergyCost}.`
-        : `Energia insuficiente: ${energy}/${GAME_CONFIG.towerEnergyCost}.`,
+        ? `${energy} de Poder de Interferência disponível; a tentativa custa ${GAME_CONFIG.towerEnergyCost}.`
+        : `Interferência insuficiente: ${energy}/${GAME_CONFIG.towerEnergyCost}.`,
     impact: energy >= GAME_CONFIG.towerEnergyCost ? 0 : -100,
   };
 
@@ -301,7 +301,7 @@ export function getTowerReadinessRecommendations(
   if (checks.get("level")?.status !== "good") recommendations.push("Aumente o nível médio da equipe.");
   if (checks.get("power")?.status !== "good") recommendations.push("Revise equipamentos e poder da formação.");
   if (checks.get("expedition")?.status !== "good") recommendations.push("Substitua heróis que ainda estão em expedição.");
-  if (checks.get("energy")?.status !== "good") recommendations.push("Aguarde energia suficiente para abrir o portal.");
+  if (checks.get("energy")?.status !== "good") recommendations.push("Aguarde Poder de Interferência suficiente para abrir o portal.");
   if (checks.get("milestone")?.status !== "good") recommendations.push("Revise equipamentos da linha de frente antes deste marco.");
   if (recommendations.length === 0) recommendations.push("Mantenha a formação atual e avance com atenção aos modificadores do andar.");
 

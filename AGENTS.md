@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Ascensão dos Ecos é um RPG web single-player em Alpha 0.16.0, instalável como PWA.
+Ascensão dos Ecos é um RPG web single-player em Alpha 0.17.0, instalável como PWA.
 
 Stack:
 
@@ -36,7 +36,7 @@ Não mover regra de domínio para componente para ganhar velocidade momentânea.
 Estado atual:
 
 - `saveVersion: 1`;
-- `schemaVersion: 11`.
+- `schemaVersion: 12`.
 
 Campo persistido novo exige avaliar:
 
@@ -53,6 +53,7 @@ Desde a 0.11 a interface é **mobile-first** e vive em `app/components/game/`:
 
 - `GameApp.tsx`: shell (HUD, abas, bootstrap do save, narrativa);
 - `nav.tsx`: rotas internas e pilha de navegação;
+- a aba Guilda é o **hub**: sala 3D em tela cheia, sem tab bar; tocar num prédio abre o menu flutuante (`.bmenu`) com as ações dele; o dock inferior leva à Torre, Heróis, Altares e Mais. Novas ações de prédio entram em `roomContent()` do `BaseScreen`;
 - `ui.tsx`: primitivos (`Crest`, `Bar`, `HpBar`, `Sheet`, `ScreenHead`, `Stars`...);
 - `screens/`: uma tela por arquivo;
 - `pwa.tsx`: instalação e registro do service worker.
@@ -65,7 +66,7 @@ Já existem: roster único, invocação sem duplicatas, onboarding 5+especial, r
 
 Não reimplemente esses sistemas sob outro nome.
 
-Vice-Mestre, Forja e instalações ampliáveis existem desde a 0.12. Portal Diário (0.14), técnicas de treino, instrutor e Restaurante (0.15) existem. Câmara de Síntese, Gravação e promoções até 5★ existem desde a 0.16. Alojamento e trabalhos do Lobby ainda são visão futura.
+Vice-Mestre, Forja e instalações ampliáveis existem desde a 0.12. Portal Diário (0.14), técnicas de treino, instrutor e Restaurante (0.15) existem. Câmara de Síntese, Gravação e promoções até 5★ existem desde a 0.16. Na 0.17 entraram: hub em tela cheia com menus flutuantes por prédio, Torre até o andar 100 (6 capítulos novos), missões de sobrevivência/escolta/altar, Alojamento (capacidade), trabalhos de apoio e o Poder de Interferência (nome da energia da conta).
 
 ## Validação
 

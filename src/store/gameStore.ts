@@ -56,6 +56,9 @@ import {
   runDailyDungeon,
   type DailyDungeonRunResult,
   progressRestaurantMeals,
+  progressJobs,
+  assignHeroJob,
+  type JobId,
   assignTrainingInstructor,
   engraveHero,
   synthesizeEchoes,
@@ -90,6 +93,7 @@ export type AbsenceReport = {
   hpHealed: number;
   trainingXp: number;
   trainedHeroes: number;
+  jobsProduced?: string;
 };
 type FeedbackToastTone = "default" | "info" | "success" | "warning" | "danger" | "reward" | "arcane";
 
@@ -122,9 +126,10 @@ type GameStore = {
   applyPreferences: () => void;
   resolveTowerEventChoice: (choiceId: string) => ActionResult & { startBattle?: boolean; battleStarted?: boolean };
   startTowerBattle: (options?: RunTowerBattleOptions) => RunTowerBattleResult;
-  runDailyDungeon: (dungeonId: string, tierId: string) => DailyDungeonRunResult;
+  runDailyDungeon: (dungeonId: string, tierId: string, partyHeroIds?: Array<string | null>) => DailyDungeonRunResult;
   assignTrainingInstructor: (heroId: string | null) => ActionResult;
   engraveHero: (heroId: string, stat: keyof Stats) => ActionResult;
+  assignHeroJob: (heroId: string, jobId: JobId | null) => ActionResult;
   synthesizeEchoes: (heroIds: string[]) => ActionResult;
   startRepeatTowerBattle: (floor: number, options?: Omit<RunTowerBattleOptions, "repeatFloor">) => RunTowerBattleResult;
   addHeroToFormation: (heroId: string) => ActionResult;
@@ -319,6 +324,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     regenerateEnergy(current, now);
     progressInfirmaryHealing(current, now);
     progressRestaurantMeals(current, now);
+    const jobsProduced = progressJobs(current, now);
     const trainingResult = progressTrainingForElapsedTime(current, now);
     const proficiencyOutcomes = progressProficienciesForTrainingResult(current, trainingResult, trainingResult.generatedAt);
     progressPotentialFromProficiencyOutcomes(current, proficiencyOutcomes, trainingResult.generatedAt);
@@ -333,6 +339,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         collected: duties.collected,
         energyGained: Math.max(0, current.resources.energy - energyBefore),
         hpHealed: Math.max(0, current.heroes.reduce((total, hero) => total + getHeroHp(current, hero).current, 0) - hpBefore),
+        jobsProduced: Object.entries(jobsProduced).map(([key, amount]) => `${amount} ${key === "gold" ? "ouro" : key === "essence" ? "essência" : "fragmentos"}`).join(", "),
         trainingXp: trainingResult.xpPerHero,
         trainedHeroes: trainingResult.trainedHeroIds.length,
       };
@@ -438,12 +445,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ state: nextState, source: "manual" });
     return result;
   },
+  assignHeroJob: (heroId, jobId) => mutateState(get, set, (state) => assignHeroJob(state, heroId, jobId)),
   engraveHero: (heroId, stat) => mutateState(get, set, (state) => engraveHero(state, heroId, stat)),
   synthesizeEchoes: (heroIds) => mutateState(get, set, (state) => synthesizeEchoes(state, heroIds)),
   assignTrainingInstructor: (heroId) => mutateState(get, set, (state) => assignTrainingInstructor(state, heroId)),
-  runDailyDungeon: (dungeonId, tierId) => {
+  runDailyDungeon: (dungeonId, tierId, partyHeroIds) => {
     const current = get().state;
-    const result = runDailyDungeon(current, dungeonId, tierId);
+    const result = runDailyDungeon(current, dungeonId, tierId, new Date(), partyHeroIds);
     if (!result.ok) {
       emitFeedbackToast(result);
       return result;

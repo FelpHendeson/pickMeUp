@@ -1,6 +1,7 @@
 import type { Stats } from "../types";
 import { applyDifficultyToEnemyStats } from "../difficulty";
 import { getFloorModifierValues, type TowerFloorLike } from "./chapters";
+import { UPPER_ENEMY_ARCHETYPES } from "./upperTower";
 
 export type EnemyRole = "tanque" | "veloz" | "dano" | "suporte" | "chefe";
 
@@ -119,14 +120,18 @@ export const ENEMY_ARCHETYPES: Record<string, EnemyArchetype> = {
     role: "chefe",
     stats: { hp: 248, atk: 21, def: 14, spd: 11, focus: 14, luck: 12 },
   },
+  ...UPPER_ENEMY_ARCHETYPES,
 };
 
 export function getEnemyArchetype(enemyKey: string): EnemyArchetype {
   return ENEMY_ARCHETYPES[enemyKey] ?? ENEMY_ARCHETYPES.stoneSlime;
 }
 
+/** Torre superior (41+): escala extra porque os heróis já têm 3★–5★ e equipamento aprimorado. */
+export const UPPER_SCALE = 0.06;
+
 export function scaleEnemyStats(baseStats: Stats, floorNumber: number, isBoss: boolean): Stats {
-  const floorScale = 0.82 + floorNumber * 0.085 + Math.max(0, floorNumber - 10) * 0.018;
+  const floorScale = 0.82 + floorNumber * 0.085 + Math.max(0, floorNumber - 10) * 0.018 + Math.max(0, floorNumber - 40) * UPPER_SCALE;
   const bossScale = isBoss ? 1.2 : 1;
 
   return Object.keys(baseStats).reduce((stats, key) => {

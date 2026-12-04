@@ -11,7 +11,7 @@ export const TOWER_EVENT_RESOURCE_NAMES: Record<string, string> = {
   fragments: "fragmentos",
   echoFragments: "fragmentos de eco",
   heroContracts: "contrato(s) de heroi",
-  energy: "energia",
+  energy: "interferencia",
 };
 
 export const TOWER_EVENT_DEFINITIONS: Record<TowerEventTypeKey, TowerEventDefinition> = {

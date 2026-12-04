@@ -40,6 +40,7 @@ import {
   type TowerModifierValues,
 } from "./chapters";
 import { createEnemiesForFloor, getFloorData, isBossFloor, type TowerFloor } from "./floors";
+import { prepareFloorMission } from "./missionObjectives";
 import type { AutoBattleResult, BattleResult, BattleUnit, GameState, Hero } from "../types";
 import type { EnemyUnit } from "./enemies";
 
@@ -95,7 +96,7 @@ export function validateTowerBattleStart(
   }
 
   if (!canSpendResource(state, "energy", GAME_CONFIG.towerEnergyCost)) {
-    return { ok: false, message: "Energia insuficiente para tentar a torre." };
+    return { ok: false, message: "Poder de Interferência insuficiente para tentar a torre." };
   }
 
   if (state.pendingTowerEvent) {
@@ -262,8 +263,10 @@ export function runTowerBattle(state: GameState, options: RunTowerBattleOptions 
   applyPreBattleFloorModifiers(playerTeam, floorModifiers);
   introLines.push(...applyAffinityBattleStartBonuses(state, playerTeam));
   introLines.push(...applyAndConsumeTowerBattleEffects(state, playerTeam, floorModifiers));
+  const mission = prepareFloorMission(floorData!.mission, floorNumber, playerTeam, enemyTeam);
+  introLines.push(...mission.intro);
 
-  const battle = runAutoBattle(playerTeam, enemyTeam, introLines, floorModifiers);
+  const battle = runAutoBattle(playerTeam, enemyTeam, introLines, { ...floorModifiers, objective: mission.objective });
 
   if (battle.result === "victory") {
     appendAutoBattleEvent(battle, "victory", `Equipe ${isRepeat ? "repetiu e venceu" : "venceu"} o andar ${floorNumber}.`);

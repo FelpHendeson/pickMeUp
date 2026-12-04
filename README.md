@@ -1,6 +1,6 @@
 # Ascensão dos Ecos
 
-**Ascensão dos Ecos** é um RPG web single-player de estratégia, idle/gacha e progressão por torre. O projeto está em **Alpha 0.10.0** e, no estado atual, o foco não é mais provar o loop básico: é consolidar a experiência do **Lobby Vivo**, tornar a preparação dos heróis legível e transformar a interface em uma experiência de jogo mais focada.
+**Ascensão dos Ecos** é um RPG web single-player de estratégia, idle/gacha e progressão por torre. O projeto está em **Alpha 0.17.0** e, no estado atual, o foco não é mais provar o loop básico: é consolidar a experiência do **Lobby Vivo**, tornar a preparação dos heróis legível e transformar a interface em uma experiência de jogo mais focada.
 
 > Documentação sincronizada em **24/08/2026** com o `master`, tomando como baseline funcional/UI o commit `fcc5f75`.
 
@@ -18,7 +18,8 @@ O jogo já possui:
 - roster de heróis únicos, com compatibilidade para heróis legacy;
 - invocação sem duplicatas e onboarding com 5 tickets + invocação especial;
 - formação, presets, equipamentos, consumíveis e compatibilidade flexível de itens;
-- Torre com 40 andares, 4 capítulos, marcos, chefes, dificuldades e readiness;
+- Torre com 100 andares, 10 capítulos, marcos, chefes, missões especiais (sobrevivência, escolta, altar), dificuldades e readiness;
+- Hub da guilda em 3D com menus flutuantes por prédio, Portal Diário, Síntese, promoções até 5★, Gravação, Alojamento e trabalhos de apoio;
 - combate automático, replay e resultado detalhado;
 - Lobby Vivo derivado do estado do jogo;
 - treino idle funcional, proficiências, análise de potencial e promoção 1★→2★;

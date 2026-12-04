@@ -2189,3 +2189,343 @@ body.pref-reduce-motion .prop-portal {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Hub da guilda (0.17): sala de espera em tela cheia + menus flutuantes */
+/* ------------------------------------------------------------------ */
+.app.app-hub {
+  padding: 0;
+  min-height: 0;
+}
+
+.hub {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  top: calc(var(--safe-top) + var(--hud-h));
+  bottom: 0;
+}
+
+.lobby3d.lobby3d-hub {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.lobby3d-hub .lobby3d-controls {
+  top: 64px;
+}
+
+.lobby3d-plaque.is-selected {
+  color: #1a1205;
+  background: var(--gold-2);
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(246, 217, 153, 0.6);
+}
+
+.hub-top {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 10px;
+  right: 74px;
+  pointer-events: none;
+}
+
+.hub-quest {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(10, 26, 44, 0.88);
+  border: 1px solid var(--sys-line);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.hub-quest strong {
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.hub-quest .sys-title {
+  font-size: 10px;
+}
+
+.hub-dock {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 12px calc(var(--safe-bottom) + 12px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hub-dock > * {
+  pointer-events: auto;
+}
+
+.hub-attack {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: #2a1606;
+  background: radial-gradient(circle at 35% 30%, #ffe2a6, var(--gold) 55%, #b9822f);
+  border: 3px solid #fff3d6;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(185, 130, 47, 0.45);
+  font-weight: 900;
+}
+
+.hub-attack:active {
+  transform: scale(0.94);
+}
+
+.hub-attack-icon {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.hub-attack-label {
+  font-size: 13px;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.hub-attack small {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.8;
+}
+
+.hub-side {
+  display: flex;
+  gap: 8px;
+}
+
+.hub-round {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(48, 40, 66, 0.96), rgba(22, 18, 30, 0.96));
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.hub-round span {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.hub-round small {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.hub-round b,
+.bmenu-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #1a0d07;
+  background: var(--ember);
+  border: 2px solid #1a1222;
+}
+
+.bmenu-anchor {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.bmenu {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: bmenu-in 0.18s ease-out;
+}
+
+.bmenu-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 260px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(10, 8, 16, 0.85);
+  border: 1px solid rgba(246, 217, 153, 0.45);
+  text-align: center;
+}
+
+.bmenu-title strong {
+  font-size: 14px;
+}
+
+.bmenu-title span {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold-2);
+}
+
+.bmenu-title small {
+  width: 100%;
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+
+.bmenu-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 300px;
+}
+
+.bmenu-btn {
+  position: relative;
+  width: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: bmenu-pop 0.22s ease-out both;
+}
+
+.bmenu-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  font-weight: 900;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #5d6f9a, #2c3554 70%);
+  border: 2px solid #e7ecff;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
+}
+
+.bmenu-btn.primary .bmenu-icon {
+  color: #2a1606;
+  background: radial-gradient(circle at 35% 30%, #ffe2a6, var(--gold) 60%, #b9822f);
+  border-color: #fff3d6;
+}
+
+.bmenu-btn:active .bmenu-icon {
+  transform: scale(0.92);
+}
+
+.bmenu-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, 0.8);
+}
+
+.bmenu-badge {
+  top: -3px;
+  right: 2px;
+}
+
+@keyframes bmenu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes bmenu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bmenu,
+  .bmenu-btn {
+    animation: none;
+  }
+}
+
+html.in-hub,
+html.in-hub body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.lobby3d-canvas {
+  z-index: 0;
+}
+
+.lobby3d.has-selection .lobby3d-plaque:not(.is-selected) {
+  opacity: 0.35;
+}
+
+.lobby3d.has-selection .lobby3d-name {
+  opacity: 0.5;
+}
+
+.bmenu-row {
+  max-width: 340px;
+  flex-wrap: nowrap;
+}
+
+.bmenu-btn {
+  width: 60px;
+}
+
+.lobby3d.has-selection .lobby3d-plaque.is-selected {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lobby3d.has-selection .lobby3d-plaque:not(.is-selected) {
+  opacity: 0.25;
+}

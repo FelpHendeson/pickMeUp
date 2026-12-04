@@ -150,7 +150,7 @@ function addRewardLogLines(
   addRewardEvent(
     log,
     battle,
-    `Recompensa: +${reward.gold} ouro, +${reward.energyRefund} energia e +${heroXpReward} XP para cada heroi da formacao.`,
+    `Recompensa: +${reward.gold} ouro, +${reward.energyRefund} de interferência e +${heroXpReward} XP para cada heroi da formacao.`,
     onEvent,
   );
 

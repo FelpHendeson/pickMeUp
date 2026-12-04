@@ -7,6 +7,7 @@ import {
   DAILY_TIERS,
   describeDailyReward,
   getFormationHeroes,
+  getTeamPresets,
   getLocalDateKey,
   isDailyPortalUnlocked,
   isDailyTierUnlocked,
@@ -30,7 +31,10 @@ export function DailyPortalScreen() {
   const sameDay = state.dailyDungeon?.dayKey === getLocalDateKey();
   const used = sameDay ? state.dailyDungeon.entries : 0;
   const left = Math.max(0, DAILY_DUNGEON_CONFIG.entriesPerDay - used);
-  const formation = getFormationHeroes(state).filter(Boolean);
+  const presets = getTeamPresets(state, "tower");
+  const [party, setParty] = useState<number>(-1);
+  const partyIds = party >= 0 ? presets[party]?.heroIds ?? [] : null;
+  const formation = partyIds ? partyIds.filter(Boolean) : getFormationHeroes(state).filter(Boolean);
 
   return (
     <div className="stack">
@@ -40,9 +44,27 @@ export function DailyPortalScreen() {
         <div className="sys-title">[Portal Diário]</div>
         <p className="small">
           {unlocked
-            ? `Masmorras que mudam a cada dia. Entradas restantes hoje: ${left}/${DAILY_DUNGEON_CONFIG.entriesPerDay}. Cada entrada custa ${DAILY_DUNGEON_CONFIG.energyCost} de energia, e a derrota também consome a entrada.`
+            ? `Masmorras que mudam a cada dia. Entradas restantes hoje: ${left}/${DAILY_DUNGEON_CONFIG.entriesPerDay}. Cada entrada custa ${DAILY_DUNGEON_CONFIG.energyCost} de Poder de Interferência, e a derrota também consome a entrada.`
             : "O portal se abre quando a guilda vencer o andar 5 da Torre."}
         </p>
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+          <span className="tiny faint">Grupo:</span>
+          <button aria-pressed={party === -1} className={`chip ${party === -1 ? "gold" : ""}`} onClick={() => setParty(-1)} type="button">
+            Formação atual
+          </button>
+          {presets.map((preset, index) => (
+            <button
+              aria-pressed={party === index}
+              className={`chip ${party === index ? "gold" : ""}`}
+              disabled={!preset.heroIds.some(Boolean)}
+              key={preset.id}
+              onClick={() => setParty(index)}
+              type="button"
+            >
+              {preset.name}
+            </button>
+          ))}
+        </div>
         {formation.length === 0 ? (
           <button className="btn sm" onClick={() => tabTo("heroes")} type="button">
             Montar formação
@@ -82,7 +104,7 @@ export function DailyPortalScreen() {
                       className="btn sm primary"
                       disabled={disabled}
                       onClick={() => {
-                        const result = run(dungeon.id, tier.id);
+                        const result = run(dungeon.id, tier.id, partyIds ?? undefined);
                         if (result.ok) setBattle(result.battle);
                       }}
                       type="button"

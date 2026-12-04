@@ -23,6 +23,7 @@ import { normalizeInfirmaryState } from "../infirmary/infirmaryRules";
 import { normalizeViceMasterState } from "../vice-master/viceMasterRules";
 import { normalizeShopState } from "../shop/currencyAltar";
 import { normalizeDailyDungeonState } from "../daily-dungeons/dailyDungeonRules";
+import { normalizeJobsState } from "../jobs/jobRules";
 import { normalizeSummonPity } from "../summon";
 import { createInitialState } from "./createInitialState";
 import { normalizeTeamPresets } from "./teamPresets";
@@ -124,6 +125,7 @@ export function ensureStateShape(input?: PartialGameState | null, now = Date.now
   normalizeSummonPity(merged);
   normalizeShopState(merged, new Date(now));
   normalizeDailyDungeonState(merged, new Date(now));
+  normalizeJobsState(merged, now);
 
   return merged;
 }

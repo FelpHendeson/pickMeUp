@@ -2,6 +2,8 @@ import { applyDifficultyToFloorReward } from "../difficulty";
 import { createEnemyUnit, type CreateEnemyUnitOptions, type EnemyUnit } from "./enemies";
 import { getTowerChapterByFloor } from "./chapters";
 import { getTowerMilestoneInfo, isTowerMilestoneFloor } from "./milestones";
+import { buildUpperFloors } from "./upperTower";
+import type { FloorMissionType } from "./missionObjectives";
 
 export type TowerFloor = {
   floor: number;
@@ -12,6 +14,8 @@ export type TowerFloor = {
   modifierKeys?: string[];
   modifier?: string;
   rewardHint: string;
+  /** Missão especial (andares superiores). */
+  mission?: FloorMissionType;
 };
 
 export type TowerReward = {
@@ -81,6 +85,7 @@ export const TOWER_FLOORS: TowerFloor[] = [
   { floor: 38, title: "Capela da Brasa Negra", recommendedLevel: 19, mechanic: "Marca e suporte", enemyKeys: ["cinderWitch", "markedAcolyte", "brimstoneBrute", "ashImp"], modifierKeys: ["reducedHealing", "drainedStart"], rewardHint: "Ouro alto" },
   { floor: 39, title: "Limiar do Abismo", recommendedLevel: 20, mechanic: "Teste final", enemyKeys: ["ashImp", "hellboundKnight", "cinderWitch", "brimstoneBrute"], modifierKeys: ["fastEnemies", "exposedTeam", "reducedHealing"], rewardHint: "Chance muito alta de equipamento" },
   { floor: 40, title: "Garganta da Serpente", recommendedLevel: 20, mechanic: "Chefe: veneno abissal", enemyKeys: ["abyssalSerpent", "cinderWitch", "voidReaver"], modifierKeys: ["drainedStart", "exposedTeam"], modifier: "Chefe final do Abismo: a Serpente pressiona toda a equipe com ataques brutais.", rewardHint: "Grande recompensa final do capitulo" },
+  ...buildUpperFloors(),
 ];
 
 export function getFloorData(floorNumber: number): TowerFloor | null {
@@ -146,7 +151,7 @@ export function getFloorReward(floorNumber: number, options: TowerRewardOptions 
 export function describeReward(floorNumber: number, options: TowerRewardOptions = {}): string {
   const reward = getFloorReward(floorNumber, options);
   const displayedXp = Math.max(1, Math.round(reward.xp * (options.heroXpMultiplier || 1)));
-  const parts = [`${reward.gold} ouro`, `${displayedXp} XP por heroi`, `${reward.energyRefund} energia recuperada`];
+  const parts = [`${reward.gold} ouro`, `${displayedXp} XP por heroi`, `${reward.energyRefund} interferencia recuperada`];
 
   if (reward.essence > 0) parts.push(`${reward.essence} essencia`);
   if (reward.fragments > 0) parts.push(`${reward.fragments} fragmentos`);

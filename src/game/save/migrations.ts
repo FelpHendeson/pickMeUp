@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from "../config";
 import type { PartialGameState } from "../types";
 
-export const CURRENT_SAVE_SCHEMA_VERSION = 11;
+export const CURRENT_SAVE_SCHEMA_VERSION = 12;
 
 type SaveRecord = Record<string, unknown>;
 type SaveMigration = (save: SaveRecord) => SaveRecord;
@@ -111,6 +111,7 @@ const migrations: Record<number, SaveMigration> = {
     infirmary: save.infirmary ? { ...(save.infirmary as object), lastMealAt: (save.infirmary as { lastMealAt?: unknown }).lastMealAt ?? Date.now() } : save.infirmary,
   }),  // 0.16: heróis podem ter `engraving` (opcional, default ausente). Nada a converter.
   10: (save) => ({ ...save, schemaVersion: 11 }),
+  11: (save) => ({ ...save, schemaVersion: 12, jobs: save.jobs ?? { assignments: {}, lastJobAt: Date.now(), carry: {} } }),
 };
 
 export function migrateSaveData(data: unknown): PartialGameState {

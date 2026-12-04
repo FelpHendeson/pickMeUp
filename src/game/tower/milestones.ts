@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from "../config";
+import { buildUpperMilestones } from "./upperTower";
 
 export type TowerMilestoneType = "normal" | "block-test" | "chapter-boss";
 
@@ -13,8 +14,8 @@ export type TowerMilestoneInfo = {
   rewardMultiplier: number;
 };
 
-const BLOCK_TEST_FLOORS = [5, 15, 25, 35] as const;
-const CHAPTER_BOSS_FLOORS = [10, 20, 30, 40] as const;
+const BLOCK_TEST_FLOORS = [5, 15, 25, 35, 45, 55, 65, 75, 85, 95] as const;
+const CHAPTER_BOSS_FLOORS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
 
 const MILESTONE_DEFINITIONS: Record<number, Omit<TowerMilestoneInfo, "floor">> = {
   5: {
@@ -83,12 +84,13 @@ const MILESTONE_DEFINITIONS: Record<number, Omit<TowerMilestoneInfo, "floor">> =
   40: {
     type: "chapter-boss",
     title: "Garganta da Serpente",
-    description: "A Serpente Abissal e a prova final da Torre na Alpha atual.",
+    description: "A Serpente Abissal fecha o Abismo e abre a Torre superior.",
     warning: "Chefe final: a maior ameaca da campanha espera neste andar.",
     preparationHint: "Use sua melhor formacao, recupere a equipe e confirme todos os equipamentos.",
     enemyPowerMultiplier: 1.18,
     rewardMultiplier: 1.15,
   },
+  ...buildUpperMilestones(),
 };
 
 export function isTowerBlockTestFloor(floorNumber: number): boolean {

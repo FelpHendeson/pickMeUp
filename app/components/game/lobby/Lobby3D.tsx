@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
@@ -283,6 +283,14 @@ export type Lobby3DProps = {
   viceMasterId?: string | null;
   onOpenRoom: (id: RoomId) => void;
   onHero: (heroId: string) => void;
+  /** Prédio selecionado: recebe o menu flutuante e a câmera desliza até ele. */
+  selectedRoom?: RoomId | null;
+  /** Toque no vazio (fora de prédio/herói). */
+  onDeselect?: () => void;
+  /** Menu flutuante ancorado acima do prédio selecionado. */
+  menu?: ReactNode;
+  /** Esconde a dica de gestos (o hub tem o próprio HUD). */
+  compact?: boolean;
 };
 
 function roomLabelText(room: RoomView) {
@@ -307,8 +315,11 @@ function randomPointIn(room: RoomId): THREE.Vector3 {
   );
 }
 
-export default function Lobby3D({ rooms, viceMasterId, onOpenRoom, onHero }: Lobby3DProps) {
+export default function Lobby3D({ rooms, viceMasterId, onOpenRoom, onHero, selectedRoom = null, onDeselect, menu, compact }: Lobby3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const selectedRef = useRef<RoomId | null>(selectedRoom);
+  selectedRef.current = selectedRoom;
   const engine = useRef<{
     scene: THREE.Scene;
     camera: THREE.PerspectiveCamera;
@@ -318,8 +329,8 @@ export default function Lobby3D({ rooms, viceMasterId, onOpenRoom, onHero }: Lob
     flyTo: (polar: number, distance: number, azimuthDelta?: number) => void;
     fit: () => number;
   } | null>(null);
-  const callbacks = useRef({ onOpenRoom, onHero });
-  callbacks.current = { onOpenRoom, onHero };
+  const callbacks = useRef({ onOpenRoom, onHero, onDeselect });
+  callbacks.current = { onOpenRoom, onHero, onDeselect };
   const [failed, setFailed] = useState(false);
 
   // Inicializa a cena uma única vez.
@@ -488,6 +499,7 @@ export default function Lobby3D({ rooms, viceMasterId, onOpenRoom, onHero }: Lob
       }
       const roomHit = raycaster.intersectObjects(pickables, false)[0];
       if (roomHit?.object.userData.roomId) callbacks.current.onOpenRoom(roomHit.object.userData.roomId);
+      else callbacks.current.onDeselect?.();
     };
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
@@ -565,9 +577,31 @@ export default function Lobby3D({ rooms, viceMasterId, onOpenRoom, onHero }: Lob
         }
       });
 
+      // Foco suave no prédio selecionado (o alvo da órbita desliza até ele).
+      const selected = selectedRef.current;
+      if (selected) {
+        const layout = LAYOUT[selected];
+        const goal = new THREE.Vector3(layout.x, 0, layout.z);
+        const delta = goal.sub(controls.target).multiplyScalar(Math.min(1, dt * 6));
+        controls.target.add(delta);
+        camera.position.add(delta);
+      }
+      roomLabels.forEach((element, id) => element.classList.toggle("is-selected", id === selected));
+
       controls.update();
       renderer.render(scene, camera);
       labels.render(scene, camera);
+
+      const menuEl = menuRef.current;
+      if (menuEl && selected) {
+        const layout = LAYOUT[selected];
+        const anchor = new THREE.Vector3(layout.x, selected === "gate" ? 3.4 : 2.2, layout.z).project(camera);
+        const width = host.clientWidth;
+        const height = host.clientHeight;
+        const x = Math.max(110, Math.min(width - 110, (anchor.x * 0.5 + 0.5) * width));
+        const y = Math.max(70, Math.min(height - 150, (-anchor.y * 0.5 + 0.5) * height));
+        menuEl.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+      }
     };
     tick();
 
@@ -661,7 +695,7 @@ export default function Lobby3D({ rooms, viceMasterId, onOpenRoom, onHero }: Lob
   if (failed) return null;
 
   return (
-    <div className="lobby3d">
+    <div className={`lobby3d${compact ? " lobby3d-hub" : ""}${selectedRoom ? " has-selection" : ""}`}>
       <div className="lobby3d-canvas" ref={hostRef} />
       <div className="lobby3d-controls" role="group" aria-label="Câmera">
         <button onClick={() => engine.current && engine.current.flyTo(VIEWS.top.polar, engine.current.fit() * VIEWS.top.distance)} type="button">
@@ -682,7 +716,12 @@ export default function Lobby3D({ rooms, viceMasterId, onOpenRoom, onHero }: Lob
           ⟳
         </button>
       </div>
-      <p className="lobby3d-hint">1 dedo gira e inclina · 2 dedos dão zoom e movem · toque numa sala ou herói</p>
+      {selectedRoom && menu ? (
+        <div className="bmenu-anchor" ref={menuRef}>
+          {menu}
+        </div>
+      ) : null}
+      {compact ? null : <p className="lobby3d-hint">1 dedo gira e inclina · 2 dedos dão zoom e movem · toque numa sala ou herói</p>}
     </div>
   );
 }

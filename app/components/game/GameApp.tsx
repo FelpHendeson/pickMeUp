@@ -24,6 +24,7 @@ import { InfirmaryScreen } from "./screens/InfirmaryScreen";
 import { TrainingScreen } from "./screens/TrainingScreen";
 import { DailyPortalScreen } from "./screens/DailyPortalScreen";
 import { SynthesisScreen } from "./screens/SynthesisScreen";
+import { JobsScreen } from "./screens/JobsScreen";
 import { ExpeditionsScreen } from "./screens/ExpeditionsScreen";
 import { InventoryScreen } from "./screens/InventoryScreen";
 import { MissionsScreen } from "./screens/MissionsScreen";
@@ -44,15 +45,26 @@ export function GameApp() {
     <NavProvider>
       <Bootstrap />
       <Hud />
-      <main className="app">
-        <SaveIssueBanner />
-        <RouteView />
-      </main>
+      <Main />
       <TabBar />
       <NarrativeSheet />
       <AbsenceSheet />
       <ChapterSheet />
     </NavProvider>
+  );
+}
+
+function Main() {
+  const { route } = useNav();
+  const hub = route.name === "base";
+  useEffect(() => {
+    document.documentElement.classList.toggle("in-hub", hub);
+  }, [hub]);
+  return (
+    <main className={`app${hub ? " app-hub" : ""}`}>
+      <SaveIssueBanner />
+      <RouteView />
+    </main>
   );
 }
 
@@ -114,7 +126,7 @@ function Hud() {
         <i>◆</i>
         <span className="num">{fmt(state.resources.crystals)}</span>
       </div>
-      <div className="hud-res energy" title="Energia">
+      <div className="hud-res energy" title="Poder de Interferência">
         <i>☽</i>
         <span className="num">
           {energy}/{maxEnergy}
@@ -131,13 +143,16 @@ function Hud() {
 
 function TabBar() {
   const state = useGameStore((store) => store.state);
-  const { tab, tabTo } = useNav();
+  const { tab, tabTo, route } = useNav();
   const now = useNow(15_000);
   const badges: Partial<Record<TabId, number>> = {
     more: getClaimableMissionCount(state),
     portal: (state.pendingRecruitmentChoice ? 1 : 0) + (state.initialSummon.commonRemaining > 0 ? state.initialSummon.commonRemaining : 0),
     base: state.activeExpeditions.filter((entry) => isExpeditionComplete(entry, now)).length,
   };
+
+  // No hub a navegação vive nos prédios e no dock; a barra volta nas outras telas.
+  if (route.name === "base") return null;
 
   return (
     <nav aria-label="Navegação principal" className="tabbar">
@@ -200,6 +215,8 @@ function RouteView() {
       return <DailyPortalScreen />;
     case "synthesis":
       return <SynthesisScreen />;
+    case "jobs":
+      return <JobsScreen />;
     case "inventory":
       return <InventoryScreen />;
     case "missions":
@@ -245,7 +262,8 @@ function AbsenceSheet() {
   const pendingScene = useGameStore((store) => Boolean(getPendingNarrativeScene(store.state)));
   if (!report || pendingScene) return null;
   const lines = [
-    report.energyGained ? `Energia recuperada: +${report.energyGained}.` : null,
+    report.energyGained ? `Poder de Interferência recuperado: +${report.energyGained}.` : null,
+    report.jobsProduced ? `Trabalhos de apoio renderam: ${report.jobsProduced}.` : null,
     report.hpHealed ? `A Enfermaria recuperou ${fmt(report.hpHealed)} de HP da equipe.` : null,
     report.trainingXp && report.trainedHeroes ? `${report.trainedHeroes} herói(s) treinaram e ganharam ${report.trainingXp} XP de treino.` : null,
     ...report.collected.map((entry) => `Expedição recebida: ${entry.name} — ${entry.reward}.`),

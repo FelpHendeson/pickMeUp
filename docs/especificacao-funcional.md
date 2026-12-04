@@ -468,3 +468,11 @@ Custos exatos em `src/game/facilities/facilityRules.ts`. O nível fica em `baseR
 - Síntese: 3 Ecos (sem `definitionId`), mesma raridade ≤ 4★, fora de formação/expedição; resultado Eco R+1, nível = ⌊maior nível × 0,5⌋; custo 300·R² ouro + 15·R essência; desbloqueio andar 11 alcançado.
 - Promoção: todas as faixas 1★→5★ executáveis; custos em `PROMOTION_TIER_REQUIREMENTS`; recursos só são gastos se a promoção acontece.
 - Gravação: a partir de 3★, um atributo, +4%/nível até 3; custo 500·N ouro + 6·N fragmentos de eco; trocar atributo volta ao nível 1.
+
+## Hub, Torre superior, missões, Alojamento e trabalhos (0.17)
+
+- Hub: rota `base` sem tab bar; seleção de prédio → `Lobby3D.selectedRoom` + menu `.bmenu` projetado acima do prédio; toque no vazio desmarca. Sem WebGL, cai no layout 2D com sheets.
+- Torre: `GAME_CONFIG.towerMaxFloor = 100`; escala inimiga `+ max(0, andar − 40) × 0,06`; nível recomendado ⌈andar/2⌉.
+- Missões: `survival` (8 turnos, +1 inimigo veloz), `escort` (Peregrino inerte, derrota se cair), `altar` (Altar inerte, HP 2,4× média, cura 6%/turno; vitória ao destruir).
+- Alojamento: capacidade 30/40/55/75 por nível; bloqueia `summonHeroes` quando `heróis + lote > capacidade`.
+- Trabalhos: máx. 6; produção/h = base + nível × perLevel (Coleta 20+2, Pesquisa 0,8+0,08, Garimpo 0,5+0,05); offline máx. 12 h; frações acumuladas em `jobs.carry`.
