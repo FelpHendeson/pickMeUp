@@ -36,7 +36,7 @@ Não mover regra de domínio para componente para ganhar velocidade momentânea.
 Estado atual:
 
 - `saveVersion: 1`;
-- `schemaVersion: 6`.
+- `schemaVersion: 7`.
 
 Campo persistido novo exige avaliar:
 
@@ -65,7 +65,7 @@ Já existem: roster único, invocação sem duplicatas, onboarding 5+especial, r
 
 Não reimplemente esses sistemas sob outro nome.
 
-Conceitos como trabalhos do Lobby, Vice-Mestre, Assistente, síntese e promoções superiores são visão futura, não features prontas.
+Vice-Mestre, Forja e instalações ampliáveis existem desde a 0.12. Trabalhos do Lobby, Assistente, síntese e promoções superiores ainda são visão futura.
 
 ## Validação
 

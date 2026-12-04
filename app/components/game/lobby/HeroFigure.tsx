@@ -32,6 +32,7 @@ export function HeroFigure({
   name,
   stars,
   mood = "idle",
+  crown,
   style,
   onClick,
 }: {
@@ -40,6 +41,8 @@ export function HeroFigure({
   name: string;
   stars: number;
   mood?: FigureMood;
+  /** Vice-Mestre usa uma coroa. */
+  crown?: boolean;
   style?: CSSProperties;
   onClick?: () => void;
 }) {
@@ -52,6 +55,7 @@ export function HeroFigure({
   return (
     <button aria-label={name} className={`figure mood-${mood}`} onClick={onClick} style={{ ...style, ["--d" as string]: `${(seed % 7) + 6}s`, ["--delay" as string]: `-${seed % 5}s` }} type="button">
       {bubble ? <span className="figure-bubble">{bubble}</span> : null}
+      {crown ? <span className="figure-crown" aria-label="Vice-Mestre">♛</span> : null}
       <svg aria-hidden="true" height="44" viewBox="0 0 32 44" width="32">
         <ellipse cx="16" cy="42" fill="rgba(0,0,0,.35)" rx="9" ry="2" />
         <path d={`M8 40 L9 24 Q16 20 23 24 L24 40 Z`} fill={body} />

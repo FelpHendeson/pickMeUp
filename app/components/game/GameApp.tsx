@@ -48,6 +48,7 @@ export function GameApp() {
       </main>
       <TabBar />
       <NarrativeSheet />
+      <AbsenceSheet />
       <ChapterSheet />
     </NavProvider>
   );
@@ -227,6 +228,38 @@ function NarrativeSheet() {
             Continuar
           </button>
         </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function AbsenceSheet() {
+  const report = useGameStore((store) => store.absenceReport);
+  const dismiss = useGameStore((store) => store.dismissAbsenceReport);
+  const pendingScene = useGameStore((store) => Boolean(getPendingNarrativeScene(store.state)));
+  if (!report || pendingScene) return null;
+  const lines = [
+    report.energyGained ? `Energia recuperada: +${report.energyGained}.` : null,
+    report.hpHealed ? `A Enfermaria recuperou ${fmt(report.hpHealed)} de HP da equipe.` : null,
+    report.trainingXp && report.trainedHeroes ? `${report.trainedHeroes} herói(s) treinaram e ganharam ${report.trainingXp} XP de treino.` : null,
+    ...report.collected.map((entry) => `Expedição recebida: ${entry.name} — ${entry.reward}.`),
+    report.blockedReason,
+  ].filter(Boolean) as string[];
+
+  return (
+    <Sheet eyebrow={`Ausência de ${formatMs(report.awayMs)}`} onClose={dismiss} open system title={report.viceMasterName ? "Relatório do Vice-Mestre" : "Relatório da Sala de Espera"}>
+      <div className="stack">
+        <p className="small">
+          {report.viceMasterName
+            ? `“Mestre, bem-vindo de volta. Cuidei da sala enquanto esteve fora.” — ${report.viceMasterName}`
+            : "Enquanto você esteve fora, os heróis seguiram suas rotinas. Nomeie um Vice-Mestre no Saguão para que alguém receba as expedições por você."}
+        </p>
+        <ul className="sys-log">
+          {lines.length ? lines.map((line) => <li key={line}>[{line}]</li>) : <li>[Nada de novo na sala de espera.]</li>}
+        </ul>
+        <button className="btn primary block" onClick={dismiss} type="button">
+          Entendido
+        </button>
       </div>
     </Sheet>
   );

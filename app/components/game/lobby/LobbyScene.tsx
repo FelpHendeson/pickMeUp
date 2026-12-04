@@ -94,7 +94,19 @@ const PROPS: Record<RoomId, ReactNode> = {
   ),
 };
 
-function Room({ room, onOpen, onHero, wide }: { room: RoomView; onOpen: () => void; onHero: (heroId: string) => void; wide?: boolean }) {
+function Room({
+  room,
+  onOpen,
+  onHero,
+  wide,
+  viceMasterId,
+}: {
+  room: RoomView;
+  onOpen: () => void;
+  onHero: (heroId: string) => void;
+  wide?: boolean;
+  viceMasterId?: string | null;
+}) {
   const present = room.heroes.filter((card) => !card.onExpedition);
   return (
     <div className={`room-cell room-${room.id} ${wide ? "wide" : ""}`}>
@@ -109,6 +121,7 @@ function Room({ room, onOpen, onHero, wide }: { room: RoomView; onOpen: () => vo
         {present.slice(0, wide ? 7 : 4).map((card, index, list) => (
           <HeroFigure
             classKey={card.classKey}
+            crown={card.heroId === viceMasterId}
             id={card.heroId}
             key={card.heroId}
             mood={moodOf(card)}
@@ -128,8 +141,18 @@ function Room({ room, onOpen, onHero, wide }: { room: RoomView; onOpen: () => vo
  * Corte transversal da sala de espera da guilda, como o Mestre a observa:
  * andares empilhados, cada sala com seus heróis vivendo a rotina.
  */
-export function LobbyScene({ rooms, onOpenRoom, onHero }: { rooms: Record<RoomId, RoomView>; onOpenRoom: (id: RoomId) => void; onHero: (heroId: string) => void }) {
-  const cell = (id: RoomId, wide?: boolean) => <Room onHero={onHero} onOpen={() => onOpenRoom(id)} room={rooms[id]} wide={wide} />;
+export function LobbyScene({
+  rooms,
+  onOpenRoom,
+  onHero,
+  viceMasterId,
+}: {
+  rooms: Record<RoomId, RoomView>;
+  onOpenRoom: (id: RoomId) => void;
+  onHero: (heroId: string) => void;
+  viceMasterId?: string | null;
+}) {
+  const cell = (id: RoomId, wide?: boolean) => <Room onHero={onHero} onOpen={() => onOpenRoom(id)} room={rooms[id]} viceMasterId={viceMasterId} wide={wide} />;
   return (
     <div className="lobby" role="group" aria-label="Sala de espera da guilda">
       <div className="lobby-roof" aria-hidden="true" />

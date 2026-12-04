@@ -8,6 +8,8 @@ import {
   findEquipmentOwner,
   getEquipmentBonusLabel,
   getEquipmentTypeName,
+  getEnhanceCost,
+  getForgeMaxEnhance,
   type EquipmentItem,
   type EquipmentSlot,
 } from "@/src/game";
@@ -73,7 +75,10 @@ export function InventoryScreen() {
                   {entry.type === "weapon" ? "⚔" : entry.type === "armor" ? "⛨" : "◇"}
                 </span>
                 <span className="meta">
-                  <strong className="ellipsis">{entry.name}</strong>
+                  <strong className="ellipsis">
+                    {entry.name}
+                    {entry.enhanceLevel ? <span style={{ color: "var(--gold)" }}> +{entry.enhanceLevel}</span> : null}
+                  </strong>
                   <span className="tiny muted">
                     <Stars count={entry.rarity} /> {getEquipmentBonusLabel(entry)}
                   </span>
@@ -93,7 +98,13 @@ export function InventoryScreen() {
 function EquipSheet({ item, onClose }: { item: EquipmentItem | null; onClose: () => void }) {
   const state = useGameStore((store) => store.state);
   const equipItem = useGameStore((store) => store.equipItem);
+  const enhance = useGameStore((store) => store.enhanceEquipment);
+  const { go } = useNav();
   if (!item) return null;
+  const live = state.inventory.find((entry) => entry.id === item.id) ?? item;
+  const forgeCap = getForgeMaxEnhance(state);
+  const enhanceLevel = live.enhanceLevel ?? 0;
+  const enhanceCost = getEnhanceCost(live);
   const owner = findEquipmentOwner(state, item.id);
   const rows = state.heroes
     .map((hero) => {
@@ -103,8 +114,42 @@ function EquipSheet({ item, onClose }: { item: EquipmentItem | null; onClose: ()
     .sort((a, b) => b.analysis.powerDelta - a.analysis.powerDelta);
 
   return (
-    <Sheet eyebrow={`${getEquipmentTypeName(item.type)} · ${getEquipmentBonusLabel(item)}`} onClose={onClose} open title={item.name}>
+    <Sheet eyebrow={`${getEquipmentTypeName(live.type)} · ${getEquipmentBonusLabel(live)}`} onClose={onClose} open title={`${live.name}${enhanceLevel ? ` +${enhanceLevel}` : ""}`}>
       <div className="stack-sm">
+        <div className="sys-window stack-sm">
+          <span className="sys-title">[Forja]</span>
+          {forgeCap === 0 ? (
+            <>
+              <p className="small muted">A Forja ainda não foi construída. Ela é um anexo do Arsenal, na Sala de Espera.</p>
+              <button
+                className="btn sm"
+                onClick={() => {
+                  onClose();
+                  go({ name: "base" });
+                }}
+                type="button"
+              >
+                Ir para a Sala de Espera
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="small">
+                Aprimoramento +{enhanceLevel}/{forgeCap}. Cada nível soma 15% ao bônus base.
+              </p>
+              <button
+                className="btn sm arcane"
+                disabled={
+                  enhanceLevel >= forgeCap || state.resources.gold < enhanceCost.gold || state.resources.fragments < enhanceCost.fragments
+                }
+                onClick={() => enhance(live.id)}
+                type="button"
+              >
+                {enhanceLevel >= forgeCap ? "Limite da Forja atual" : `Forjar +${enhanceLevel + 1} · ◈ ${enhanceCost.gold} · ${enhanceCost.fragments} fragmentos`}
+              </button>
+            </>
+          )}
+        </div>
         {owner ? <p className="small muted">Equipado em {owner.name}. Escolher outro herói transfere o item.</p> : null}
         {rows.length === 0 ? <Empty title="Nenhum herói" /> : null}
         {rows.map(({ hero, analysis }) => (

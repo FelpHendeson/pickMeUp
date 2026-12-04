@@ -18,7 +18,9 @@ import {
   getRelicState,
   getRelicUpgradeCost,
   getUnequippedInventory,
+  getViceMaster,
   isExpeditionComplete,
+  isFacilityAvailable,
   isRelicUnlocked,
   type FacilityId,
   type LobbyHeroCard,
@@ -33,6 +35,8 @@ type RoomAction = { label: string; primary?: boolean; disabled?: boolean; onClic
 export function BaseScreen() {
   const state = useGameStore((store) => store.state);
   const upgradeFacility = useGameStore((store) => store.upgradeFacility);
+  const assignViceMaster = useGameStore((store) => store.assignViceMaster);
+  const [pickingVice, setPickingVice] = useState(false);
   const { go, tabTo } = useNav();
   const [openRoom, setOpenRoom] = useState<RoomId | null>(null);
   const now = Date.now();
@@ -53,6 +57,7 @@ export function BaseScreen() {
     const relicState = getRelicState(state, relic.id);
     return isRelicUnlocked(state, relic) && relicState.level < relic.maxLevel && state.echoFragments >= getRelicUpgradeCost(relic, relicState.level);
   }).length;
+  const viceMaster = getViceMaster(state);
   const away = lobby.groups.flatMap((group) => group.heroes).filter((card) => card.onExpedition).length;
 
   const rooms = useMemo(() => {
@@ -73,7 +78,7 @@ export function BaseScreen() {
       barracks: { id: "barracks", title: "Quartel", heroes: byRoom.barracks },
       infirmary: { id: "infirmary", title: "Enfermaria", level: getFacilityLevel(state, "infirmary"), heroes: byRoom.infirmary, alert: wounded ? String(wounded) : null },
       training: { id: "training", title: "Campo de Treino", level: getFacilityLevel(state, "trainingGround"), heroes: byRoom.training },
-      arsenal: { id: "arsenal", title: "Arsenal", heroes: byRoom.arsenal, alert: unequipped || upgradeableRelics ? "!" : null },
+      arsenal: { id: "arsenal", title: getFacilityLevel(state, "forge") ? `Arsenal · Forja ${getFacilityLevel(state, "forge")}` : "Arsenal", heroes: byRoom.arsenal, alert: unequipped || upgradeableRelics ? "!" : null },
       hall: { id: "hall", title: "Saguão", heroes: byRoom.hall, alert: claimable ? String(claimable) : null },
       gate: {
         id: "gate",
@@ -94,6 +99,7 @@ export function BaseScreen() {
   if (claimable) systemLog.push(`${claimable} recompensa(s) aguardam no Quadro de Missões.`);
   if (wounded) systemLog.push(`${wounded} herói(s) em recuperação na Enfermaria.`);
   if (state.pendingRecruitmentChoice) systemLog.push("Um contrato aguarda sua escolha no Portal.");
+  if (!viceMaster && state.heroes.length >= 3) systemLog.push("Nenhum Vice-Mestre nomeado. Nomeie um herói no Saguão.");
   if (upgradeableRelics) systemLog.push("Uma relíquia pode ser aprimorada no Arsenal.");
   systemLog.push(`Evento da semana: ${weekly.name}. ${weekly.effects.join(" · ")}.`);
 
@@ -118,22 +124,27 @@ export function BaseScreen() {
     const definition = FACILITY_DEFINITIONS[id];
     const level = getFacilityLevel(state, id);
     const cost = getFacilityUpgradeCost(state, id);
+    const available = isFacilityAvailable(state, id);
     return (
       <div className="sys-box stack-sm">
         <span className="tiny faint">
-          Nível {level}/{definition.maxLevel}
+          {definition.name} · {level === 0 ? "não construída" : `nível ${level}/${definition.maxLevel}`}
         </span>
-        <p className="small">{definition.levels[Math.max(0, level - 1)]?.effect}</p>
-        {cost ? (
+        {level > 0 ? <p className="small">{definition.levels[level - 1]?.effect}</p> : null}
+        {!available ? (
+          <p className="tiny muted">🔒 {definition.requirement}</p>
+        ) : cost ? (
           <>
-            <p className="tiny muted">Próximo nível: {definition.levels[level]?.effect}</p>
+            <p className="tiny muted">
+              {level === 0 ? "Ao construir" : "Próximo nível"}: {definition.levels[level]?.effect}
+            </p>
             <button
               className="btn sm arcane"
               disabled={state.resources.crystals < cost.crystals || state.resources.gold < cost.gold}
               onClick={() => upgradeFacility(id)}
               type="button"
             >
-              Ampliar · ◆ {cost.crystals} · ◈ {cost.gold}
+              {level === 0 ? "Construir" : "Ampliar"} · ◆ {cost.crystals} · ◈ {cost.gold}
             </button>
           </>
         ) : (
@@ -186,10 +197,15 @@ export function BaseScreen() {
         return {
           text: `Itens no depósito: ${state.inventory.length}${unequipped ? ` (${unequipped} sem dono)` : ""}. Fragmentos de eco: ${state.echoFragments}.`,
           actions: [
-            { label: "Abrir depósito de armas", primary: true, onClick: () => go({ name: "inventory" }) },
+            { label: getFacilityLevel(state, "forge") ? "Depósito e Forja" : "Abrir depósito de armas", primary: true, onClick: () => go({ name: "inventory" }) },
             { label: "Relicário", onClick: () => go({ name: "relics" }) },
           ],
-          body: heroesList(room),
+          body: (
+            <>
+              {facilityBlock("forge")}
+              {heroesList(room)}
+            </>
+          ),
         };
       case "hall":
         return {
@@ -198,7 +214,29 @@ export function BaseScreen() {
             { label: "Quadro de Missões", primary: true, onClick: () => go({ name: "missions" }) },
             { label: "Biblioteca", onClick: () => go({ name: "library" }) },
           ],
-          body: heroesList(room),
+          body: (
+            <>
+              <div className="sys-box stack-sm">
+                <span className="tiny faint">Vice-Mestre</span>
+                <p className="small">
+                  {viceMaster
+                    ? `${viceMaster.name} cuida da sala de espera quando você está fora: recebe as expedições que voltam e prepara um relatório.`
+                    : "Ninguém administra a sala na sua ausência. Nomeie um herói para receber as expedições e relatar o que aconteceu."}
+                </p>
+                <button
+                  className="btn sm arcane"
+                  onClick={() => {
+                    setOpenRoom(null);
+                    setPickingVice(true);
+                  }}
+                  type="button"
+                >
+                  {viceMaster ? "Trocar Vice-Mestre" : "Nomear Vice-Mestre"}
+                </button>
+              </div>
+              {heroesList(room)}
+            </>
+          ),
         };
       case "gate":
         return {
@@ -235,7 +273,7 @@ export function BaseScreen() {
         </button>
       ) : null}
 
-      <LobbyScene onHero={(heroId) => go({ name: "hero", heroId })} onOpenRoom={setOpenRoom} rooms={rooms} />
+      <LobbyScene onHero={(heroId) => go({ name: "hero", heroId })} onOpenRoom={setOpenRoom} rooms={rooms} viceMasterId={viceMaster?.id ?? null} />
 
       <section className="sys-window">
         <span className="sys-title">[Registro do Sistema]</span>
@@ -246,6 +284,41 @@ export function BaseScreen() {
         </ul>
         <p className="tiny faint">{lobby.ambiance}</p>
       </section>
+
+      <Sheet eyebrow="Saguão" onClose={() => setPickingVice(false)} open={pickingVice} system title="Nomear Vice-Mestre">
+        <div className="stack-sm">
+          {viceMaster ? (
+            <button
+              className="btn danger block"
+              onClick={() => {
+                assignViceMaster(null);
+                setPickingVice(false);
+              }}
+              type="button"
+            >
+              Dispensar {viceMaster.name}
+            </button>
+          ) : null}
+          {state.heroes.map((hero) => (
+            <button
+              className="sys-row"
+              key={hero.id}
+              onClick={() => {
+                assignViceMaster(hero.id);
+                setPickingVice(false);
+              }}
+              type="button"
+            >
+              <strong>
+                {hero.name} {viceMaster?.id === hero.id ? "♛" : ""}
+              </strong>
+              <span className="tiny muted">
+                {hero.className} · nv {hero.level}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Sheet>
 
       <Sheet eyebrow="Instalação" onClose={() => setOpenRoom(null)} open={Boolean(openRoom)} system title={openRoom ? `${rooms[openRoom].title}${rooms[openRoom].level ? ` Lv.${rooms[openRoom].level}` : ""}` : ""}>
         {content ? (

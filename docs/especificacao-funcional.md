@@ -425,3 +425,14 @@ Consulte `qa-local-checklist.md` para QA manual.
 | Campo de Treino | 1 XP/10 min | 2 XP/10 min | 3 XP/10 min |
 
 Custos exatos em `src/game/facilities/facilityRules.ts`. O nível fica em `baseRooms`.
+
+## Forja (0.12)
+
+- Construção: requer o andar 10 vencido (`baseRooms.workshop`). Lv.1 ◆200 ◈400, Lv.2 ◆400 ◈1200.
+- Aprimorar item: custo ◈ 60 × próximo nível × raridade e 3 × próximo nível em fragmentos. Bônus = base × (1 + 0,15 × nível). Limite +3 (Lv.1) ou +5 (Lv.2).
+
+## Vice-Mestre e relatório de ausência (0.12)
+
+- Um herói pode ser nomeado Vice-Mestre no Saguão.
+- Ausência de 30 min ou mais gera relatório ao voltar. Se houver Vice-Mestre fora de expedição, ele recebe as expedições concluídas.
+- Persistência: `viceMaster.heroId` e `viceMaster.lastSeenAt` (schema 7, migration 6→7).

@@ -30,6 +30,7 @@ export function heroStatusChips(state: GameState, hero: Hero) {
   const morale = getHeroMoraleState(hero);
   if (morale.tone === "shaken" || morale.tone === "collapse") chips.push({ label: morale.label, tone: "warning" });
   if (state.infirmary?.attendantHeroId === hero.id) chips.push({ label: "Enfermaria", tone: "success" });
+  if (state.viceMaster?.heroId === hero.id) chips.push({ label: "♛ Vice-Mestre", tone: "violet" });
   return chips;
 }
 

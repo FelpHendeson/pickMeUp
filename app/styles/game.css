@@ -1942,3 +1942,13 @@ body.pref-reduce-motion .figure svg,
 body.pref-reduce-motion .prop-portal {
   animation: none !important;
 }
+
+.figure-crown {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: var(--gold-2);
+  text-shadow: 0 0 6px rgba(246, 217, 153, 0.8);
+}

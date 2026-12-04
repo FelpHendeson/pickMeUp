@@ -11,6 +11,8 @@ O hub deixou de ser cartões e listas. A aba Guilda mostra a **Sala de Espera** 
 - Mensagens do jogo (toasts, missão principal, registro) usam o estilo de janela de sistema.
 - **Instalações:** Enfermaria e Campo de Treino podem ser ampliadas até o nível 3 com cristais e ouro (`src/game/facilities/`). Enfermaria acelera a cura passiva (1% → 1,5% → 2%/min); Campo de Treino multiplica o XP do treino (1x → 2x → 3x). O nível usa `baseRooms`, sem migration.
 - Código: `app/components/game/lobby/` (`LobbyScene`, `HeroFigure`).
+- **Forja** (anexo do Arsenal, libera no andar 10): construída com cristais e ouro; aprimora equipamentos até +3 (Lv.1) ou +5 (Lv.2), +15% do bônus base por nível. Campo `enhanceLevel` no item, normalizado com padrão 0.
+- **Vice-Mestre** (nomeado no Saguão): ao voltar após 30 min ou mais, recebe as expedições concluídas e entrega um **relatório de ausência** (energia, HP curado, treino, expedições). Persistência `viceMaster { heroId, lastSeenAt }`, **schema 7**.
 
 ## 0.1 Entrega 0.11 — rework mobile, integridade e PWA
 
