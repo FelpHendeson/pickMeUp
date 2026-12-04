@@ -1,6 +1,6 @@
 {
   "name": "ascensao-dos-ecos",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -28,7 +28,7 @@
     "@prisma/adapter-pg": "7.8.0",
     "@prisma/client": "7.8.0",
     "@tanstack/react-query": "5.100.14",
-    "next": "16.2.6",
+    "next": "16.4.6",
     "pg": "8.21.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
