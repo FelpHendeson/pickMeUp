@@ -1,4 +1,3 @@
-import { getAvailableHeroDefinitions } from "../heroes/heroRoster";
 import { addConsumable, formatConsumableReward } from "../consumables";
 import { addResource } from "../state/resources";
 import type { AchievementState, DailyMissionState, GameState, MissionReward } from "../types";
@@ -97,8 +96,6 @@ export function recordMissionProgress(state: GameState, statKey: MissionStatKey,
 
 export function getDailyMissionProgress(state: GameState, mission: DailyMissionDefinition): number {
   normalizeMissionState(state);
-  // Com o roster único esgotado não há mais o que invocar: a missão não pode travar o jogador.
-  if (mission.statKey === "summons" && Array.isArray(state.heroes) && getAvailableHeroDefinitions(state).length === 0) return mission.target;
   return Math.min(mission.target, state.dailyMissions.progress[mission.statKey] || 0);
 }
 

@@ -1,3 +1,4 @@
+import { createShopState } from "../shop/currencyAltar";
 import { GAME_CONFIG } from "../config";
 import { createTowerDifficultyStats } from "../difficulty";
 import { createLibraryState } from "../library";
@@ -76,5 +77,7 @@ export function createInitialState(now = Date.now()): GameState {
     lastEnergyAt: now,
     infirmary: { attendantHeroId: null, lastHealAt: now },
     viceMaster: { heroId: null, lastSeenAt: now },
+    summonPity: { advancedSinceHigh: 0 },
+    shop: createShopState(new Date(now)),
   };
 }

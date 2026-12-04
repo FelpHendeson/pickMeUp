@@ -51,6 +51,8 @@ import {
   progressInfirmaryHealing,
   assignInfirmaryAttendant,
   upgradeFacility,
+  summonHeroes,
+  buyCurrencyAltarOffer,
   enhanceEquipment,
   assignViceMaster,
   runViceMasterDuties,
@@ -59,6 +61,7 @@ import {
   type FacilityId,
   type EquipmentSlot,
   type GameState,
+  type Hero,
   type PartialGameState,
   type RunTowerBattleOptions,
   type RunTowerBattleResult,
@@ -124,6 +127,8 @@ type GameStore = {
   claimAchievement: (achievementId: string) => ActionResult;
   upgradeRelic: (relicId: string) => ActionResult;
   summonHero: (type: SummonType) => ActionResult;
+  summonHeroes: (type: SummonType, count: number) => ActionResult & { heroes?: Hero[] };
+  buyCurrencyAltarOffer: (offerId: string) => ActionResult;
   useStarterCommonSummon: () => ActionResult;
   prepareInitialSpecialSummon: () => ActionResult;
   claimInitialSpecialSummon: (definitionId: string) => ActionResult;
@@ -433,6 +438,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   claimAchievement: (achievementId) => mutateState(get, set, (state) => claimAchievementReward(state, achievementId)),
   upgradeRelic: (relicId) => mutateState(get, set, (state) => upgradeRelic(state, relicId)),
   summonHero: (type) => mutateState(get, set, (state) => summonHero(state, type), { silent: true }),
+  summonHeroes: (type, count) => mutateState(get, set, (state) => summonHeroes(state, type, count), { silent: true }),
+  buyCurrencyAltarOffer: (offerId) => mutateState(get, set, (state) => buyCurrencyAltarOffer(state, offerId)),
   useStarterCommonSummon: () => mutateState(get, set, (state) => useStarterCommonSummon(state), { silent: true }),
   prepareInitialSpecialSummon: () => mutateState(get, set, (state) => generateInitialSpecialSummonOptions(state)),
   claimInitialSpecialSummon: (definitionId) =>

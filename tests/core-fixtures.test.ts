@@ -48,7 +48,7 @@ test("configuracao base e estrutura da torre permanecem estaveis", () => {
   assert.deepEqual(plain(GAME_CONFIG), {
     saveKey: "ascensao-dos-ecos-save-v1",
     saveVersion: 1,
-    gameVersion: "0.12.0",
+    gameVersion: "0.13.0",
     commonSummonCost: 100,
     superiorSummonCost: 100,
     towerEnergyCost: 5,
@@ -322,15 +322,13 @@ test("expedicoes e invocacao mantem contratos de economia", () => {
   const state = createInitialState(noSummonEventDate);
   assert.deepEqual(plain(SUMMON_RARITY_TABLES.common), [
     { rarity: 1, chance: 60 },
-    { rarity: 2, chance: 28 },
+    { rarity: 2, chance: 30 },
     { rarity: 3, chance: 10 },
-    { rarity: 4, chance: 2 },
   ]);
   assert.deepEqual(plain(SUMMON_RARITY_TABLES.superior), [
-    { rarity: 2, chance: 50 },
-    { rarity: 3, chance: 35 },
-    { rarity: 4, chance: 12 },
-    { rarity: 5, chance: 3 },
+    { rarity: 3, chance: 85 },
+    { rarity: 4, chance: 13 },
+    { rarity: 5, chance: 2 },
   ]);
   assert.deepEqual(plain(getAdjustedSummonRarityTable("common", noSummonEventDate)), plain(SUMMON_RARITY_TABLES.common));
   assert.deepEqual(plain(getAdjustedSummonRarityTable("superior", noSummonEventDate)), plain(SUMMON_RARITY_TABLES.superior));

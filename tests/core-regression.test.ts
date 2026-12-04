@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  getSummonCost,
+  ECHO_TAG,
+  summonHeroes,
+  normalizeShopState,
+  buyCurrencyAltarOffer,
   enhanceEquipment,
   EXPEDITION_DEFINITIONS,
   runViceMasterDuties,
@@ -312,7 +317,7 @@ test("migration v0 normaliza save legado parcial e adiciona defaults atuais", ()
     towerFloor: 8,
   });
 
-  assert.equal(migrated.schemaVersion, 7);
+  assert.equal(migrated.schemaVersion, 8);
   assert.equal(migrated.saveVersion, 1);
 
   const imported = validateImportedSaveData(migrated);
@@ -378,21 +383,21 @@ test("migration preserva sistemas existentes e permite round-trip de importacao"
   const roundTrip = importGameStateFromText(serializeGameStateForExport(imported.state), 2_000);
   assert.equal(roundTrip.ok, true);
   if (!roundTrip.ok) return;
-  assert.equal(roundTrip.state.schemaVersion, 7);
+  assert.equal(roundTrip.state.schemaVersion, 8);
   assert.equal(roundTrip.state.saveVersion, 1);
   assert.equal(roundTrip.state.lastBattle?.id, "legacy_battle");
   assert.equal(roundTrip.state.affinities.legacya_legacyb.xp, 9);
 });
 
 test("migration rejeita schemas e versoes futuras", () => {
-  assert.equal(validateImportedSaveData({ schemaVersion: 8, saveVersion: 1 }).ok, false);
-  assert.equal(validateImportedSaveData({ schemaVersion: 7, saveVersion: 2 }).ok, false);
+  assert.equal(validateImportedSaveData({ schemaVersion: 9, saveVersion: 1 }).ok, false);
+  assert.equal(validateImportedSaveData({ schemaVersion: 8, saveVersion: 2 }).ok, false);
 });
 
 test("nova jornada recebe cinco tickets comuns e uma especial", () => {
   const state = createInitialState();
 
-  assert.equal(state.schemaVersion, 7);
+  assert.equal(state.schemaVersion, 8);
   assert.deepEqual(state.initialSummon, {
     commonRemaining: 5,
     specialAvailable: true,
@@ -585,7 +590,7 @@ test("summonHero consome recurso, adiciona heroi e registra historico", () => {
   assert.equal(state.library.heroes.classes[result.hero.classKey].discovered, true);
 });
 
-test("invocacao superior usa raridade disponivel mais proxima e preserva definicao", () => {
+test("altar de cristais invoca de 3 a 5 estrelas e 4/5 estrelas viram Ecos de Moebius", () => {
   const state = createInitialState();
   completeInitialSummonForTest(state);
   const startingCrystals = state.resources.crystals;
@@ -593,11 +598,9 @@ test("invocacao superior usa raridade disponivel mais proxima e preserva definic
 
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  const definition = getHeroDefinitionById(result.hero.definitionId);
-  assert.ok(definition);
-  assert.equal(result.hero.rarity, definition?.initialRarity);
-  assert.equal(result.hero.classKey, definition?.classKey);
-  assert.equal(result.hero.traitKey, definition?.traitKey);
+  assert.equal(result.hero.rarity, 5);
+  assert.equal(result.hero.definitionId, undefined);
+  assert.equal(result.hero.recruitmentTag, ECHO_TAG);
   assert.equal(state.resources.crystals, startingCrystals - result.cost.amount);
 });
 
@@ -632,7 +635,7 @@ test("heroi legacy nao bloqueia roster e definicao obtida nao pode repetir", () 
   assert.equal(isLegacyHero(legacyHero), true);
 });
 
-test("pool esgotado falha sem consumir recursos ou registrar progresso", () => {
+test("roster de autoria esgotado ainda invoca Ecos de Moebius com nomes unicos", () => {
   const state = createInitialState();
   completeInitialSummonForTest(state);
   state.heroes.push(
@@ -640,17 +643,43 @@ test("pool esgotado falha sem consumir recursos ou registrar progresso", () => {
       createHeroFromDefinition(definition, { id: `owned_${index}`, random: () => 0.5 }),
     ),
   );
-  const startingGold = state.resources.gold;
-  const startingHistoryLength = state.summonHistory.length;
-  const startingSummons = state.missionStats.summons ?? 0;
+  state.resources.gold = 100000;
+  const result = summonHeroes(state, "common", 10);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.heroes.length, 10);
+  assert.ok(result.heroes.every((hero) => !hero.definitionId));
+  assert.ok(result.heroes.some((hero) => hero.rarity >= 2));
+  assert.equal(new Set(state.heroes.map((hero) => hero.name)).size, state.heroes.length);
+  assert.equal(result.cost.amount, 9 * getSummonCost(state, "common").amount);
+});
 
-  const result = summonHero(state, "common", { random: () => 0 });
+test("garantia do altar de cristais entrega 4 estrelas apos 30 invocacoes sem sorte", () => {
+  const state = createInitialState();
+  completeInitialSummonForTest(state);
+  state.resources.crystals = 100000;
+  for (let index = 0; index < 29; index += 1) {
+    const pull = summonHero(state, "superior", { random: () => 0 });
+    assert.equal(pull.ok && pull.hero.rarity, 3);
+  }
+  const lucky = summonHero(state, "superior", { random: () => 0 });
+  assert.equal(lucky.ok && lucky.hero.rarity, 4);
+  assert.equal(state.summonPity.advancedSinceHigh, 0);
+});
 
-  assert.equal(result.ok, false);
-  assert.match(result.message, /Nao ha novos herois disponiveis/);
-  assert.equal(state.resources.gold, startingGold);
-  assert.equal(state.summonHistory.length, startingHistoryLength);
-  assert.equal(state.missionStats.summons ?? 0, startingSummons);
+test("altar da moeda respeita limites diarios e unicos", () => {
+  const state = createInitialState();
+  const day = new Date("2026-12-04T12:00:00");
+  normalizeShopState(state, day);
+  const crystals = state.resources.crystals;
+  assert.equal(buyCurrencyAltarOffer(state, "daily_offering", day).ok, true);
+  assert.equal(buyCurrencyAltarOffer(state, "daily_offering", day).ok, false);
+  assert.equal(state.resources.crystals, crystals + 30);
+  state.resources.gold = 3000;
+  assert.equal(buyCurrencyAltarOffer(state, "starter_pack", day).ok, true);
+  assert.equal(buyCurrencyAltarOffer(state, "starter_pack", day).ok, false);
+  const nextDay = new Date("2026-12-05T12:00:00");
+  assert.equal(buyCurrencyAltarOffer(state, "daily_offering", nextDay).ok, true);
 });
 
 test("presets de torre e expedicao preservam selecoes validas", () => {
@@ -837,7 +866,7 @@ test("rotina idle e deterministica, varia por bloco e nao modifica o save", () =
   assert.equal(hero.equipment, equipmentReference);
   assert.equal(hero.injuries, injuriesReference);
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 7);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 8);
 });
 
 test("relatorio idle agrupa areas e entrega contrato pronto para a UI", () => {
@@ -1133,7 +1162,7 @@ test("migration v2 adiciona campo de treino persistido e chega ao schema atual",
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 7);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 8);
   assert.ok(migrated.training);
   assert.deepEqual((migrated.training as { heroProgress: unknown }).heroProgress, {});
 
@@ -1359,7 +1388,7 @@ test("migration v3 adiciona proficiencias persistidas e chega ao schema atual", 
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 7);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 8);
   assert.ok(migrated.proficiencies);
   assert.deepEqual((migrated.proficiencies as { heroProgress: unknown }).heroProgress, {});
 });
@@ -1595,7 +1624,7 @@ test("migration v4 adiciona potencial persistido e chega ao schema atual", () =>
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 7);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 8);
   assert.ok(migrated.potential);
   assert.deepEqual((migrated.potential as { heroAnalysis: unknown }).heroAnalysis, {});
 });
@@ -2203,7 +2232,7 @@ test("preview marca custo como faltante quando nao ha recursos", () => {
 test("promocao nao adiciona campo persistido nem altera schemaVersion", () => {
   const state = createInitialState();
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 7);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 8);
   assert.equal("promotion" in state, false);
 });
 
@@ -2492,7 +2521,7 @@ test("getEarlyObjectiveTrack e puro e nao altera o estado", () => {
 test("trilha inicial nao cria campo persistido nem migration nova", () => {
   const state = createInitialState();
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 7);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 8);
   assert.equal("earlyObjectives" in state, false);
   assert.equal("objectives" in state, false);
 });
@@ -2714,10 +2743,13 @@ test("heroi unico morto no hardcore nao volta ao portal", () => {
   assert.ok(!getAvailableHeroDefinitions(state).some((d) => d.definitionId === "darian_cinder_oath"));
 });
 
-test("save de schema 5 migra para 6 com enfermaria", () => {
+test("save de schema 5 migra ate o atual com enfermaria, vice-mestre e loja", () => {
   const migrated = migrateSaveData({ schemaVersion: 5, saveVersion: 1, heroes: [] });
-  assert.equal(migrated.schemaVersion, 7);
+  assert.equal(migrated.schemaVersion, 8);
   assert.ok(migrated.infirmary);
+  assert.ok(migrated.viceMaster);
+  assert.ok(migrated.summonPity);
+  assert.ok(migrated.shop);
 });
 
 test("instalacoes: melhorar enfermaria e campo de treino custa recursos e acelera efeitos", () => {

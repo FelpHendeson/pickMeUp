@@ -499,6 +499,8 @@ export type GameState = {
   lastEnergyAt: number;
   infirmary: { attendantHeroId: string | null; lastHealAt: number };
   viceMaster: { heroId: string | null; lastSeenAt: number };
+  summonPity: { advancedSinceHigh: number };
+  shop: { dayKey: string; weekKey: string; daily: Record<string, number>; weekly: Record<string, number>; lifetime: Record<string, number> };
 };
 
 export type PartialGameState = Partial<GameState> & Record<string, unknown>;

@@ -10,6 +10,7 @@ import { recordMissionProgress } from "../missions";
 import { getRelicSummonCostMultiplier } from "../relics";
 import { spendResource } from "../state/resources";
 import { getWeeklyEventBonus, getWeeklyEventModifier } from "../weekly-events";
+import { createEchoHero } from "./echoes";
 import type { GameState, Hero, SummonCost, SummonHistoryEntry, SummonRarityChance, SummonType } from "../types";
 import {
   INITIAL_SPECIAL_OPTION_COUNT,
@@ -17,6 +18,7 @@ import {
   normalizeInitialSummonState,
 } from "./initialSummonState";
 
+export { ECHO_TAG, createEchoHero, createEchoName, isEchoHero } from "./echoes";
 export {
   INITIAL_SPECIAL_OPTION_COUNT,
   INITIAL_SPECIAL_PREFERRED_RARITY,
@@ -25,20 +27,29 @@ export {
   normalizeInitialSummonState,
 } from "./initialSummonState";
 
+/**
+ * Altar do Ouro (comum): heróis de 1★ a 3★.
+ * Altar de Cristais (superior/avançado): heróis de 3★ a 5★.
+ */
 export const SUMMON_RARITY_TABLES: Record<SummonType, SummonRarityChance[]> = {
   common: [
     { rarity: 1, chance: 60 },
-    { rarity: 2, chance: 28 },
+    { rarity: 2, chance: 30 },
     { rarity: 3, chance: 10 },
-    { rarity: 4, chance: 2 },
   ],
   superior: [
-    { rarity: 2, chance: 50 },
-    { rarity: 3, chance: 35 },
-    { rarity: 4, chance: 12 },
-    { rarity: 5, chance: 3 },
+    { rarity: 3, chance: 85 },
+    { rarity: 4, chance: 13 },
+    { rarity: 5, chance: 2 },
   ],
 };
+
+/** Chance de um herói de autoria (lendário) aparecer quando houver um da raridade sorteada. */
+export const AUTHORED_HERO_CHANCE = 0.4;
+/** A cada N invocações avançadas sem 4★ ou mais, a próxima garante 4★. */
+export const ADVANCED_PITY = 30;
+export const SUMMON_BATCH_SIZES = [1, 5, 10] as const;
+export type SummonBatchSize = (typeof SUMMON_BATCH_SIZES)[number];
 
 export type SummonHeroResult =
   | { ok: true; hero: Hero; message: string; cost: SummonCost }
@@ -340,47 +351,89 @@ export function addSummonHistory(state: GameState, hero: Hero, summonType: Summo
   return state.summonHistory;
 }
 
+export function normalizeSummonPity(state: GameState): void {
+  const raw = (state as GameState & { summonPity?: unknown }).summonPity;
+  const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  state.summonPity = { advancedSinceHigh: Math.max(0, Math.floor(Number(record.advancedSinceHigh) || 0)) };
+}
+
+export function getSummonBatchCost(state: GameState | null, type: unknown, count: number, dateInput: Date | string | number = new Date()): SummonCost {
+  const single = getSummonCost(state, type, dateInput);
+  const paidUnits = count >= 10 ? count - 1 : count;
+  return { resource: single.resource, amount: single.amount * paidUnits };
+}
+
+function pickAuthoredOrEcho(state: GameState, rarity: number, random: () => number): Hero {
+  const authored = getAvailableDefinitionsForRegularSummon(state).filter((definition) => definition.initialRarity === rarity);
+  if (authored.length > 0 && random() < AUTHORED_HERO_CHANCE) {
+    const definition = authored[Math.min(authored.length - 1, Math.floor(random() * authored.length))];
+    return createHeroFromDefinition(definition, { random });
+  }
+  return createEchoHero(state, rarity, random);
+}
+
+export type SummonBatchResult =
+  | { ok: true; heroes: Hero[]; message: string; cost: SummonCost; pityTriggered: boolean }
+  | { ok: false; message: string; cost: SummonCost };
+
+/** Invocação em lote (1x, 5x ou 10x). 10x custa o preço de 9 e garante uma raridade mínima. */
+export function summonHeroes(
+  state: GameState,
+  type: unknown,
+  count: number,
+  options: { random?: () => number; dateInput?: Date | string | number } = {},
+): SummonBatchResult {
+  const summonType = normalizeSummonType(type);
+  const size = (SUMMON_BATCH_SIZES as readonly number[]).includes(count) ? count : 1;
+  const cost = getSummonBatchCost(state, summonType, size, options.dateInput);
+  const random = options.random ?? Math.random;
+
+  if (!canUsePaidSummon(state)) {
+    return { ok: false, cost, message: "Conclua os cinco tickets iniciais e a escolha especial antes de abrir rituais pagos." };
+  }
+  if (!spendResource(state, cost.resource, cost.amount)) {
+    return { ok: false, cost, message: `Recursos insuficientes para invocação ${summonType === "superior" ? "no Altar de Cristais" : "no Altar do Ouro"}.` };
+  }
+
+  normalizeSummonPity(state);
+  const guaranteedMin = size === 10 ? (summonType === "superior" ? 4 : 2) : 0;
+  const heroes: Hero[] = [];
+  let pityTriggered = false;
+
+  for (let index = 0; index < size; index += 1) {
+    let rarity = rollSummonRarity(summonType, random, options.dateInput);
+    if (summonType === "superior" && rarity < 4 && state.summonPity.advancedSinceHigh >= ADVANCED_PITY - 1) {
+      rarity = 4;
+      pityTriggered = true;
+    }
+    const isLast = index === size - 1;
+    if (isLast && guaranteedMin && heroes.every((hero) => hero.rarity < guaranteedMin) && rarity < guaranteedMin) {
+      rarity = guaranteedMin;
+    }
+    if (summonType === "superior") {
+      state.summonPity.advancedSinceHigh = rarity >= 4 ? 0 : state.summonPity.advancedSinceHigh + 1;
+    }
+    const hero = pickAuthoredOrEcho(state, rarity, random);
+    registerSummonedHero(state, hero, summonType);
+    heroes.push(hero);
+  }
+
+  const best = Math.max(...heroes.map((hero) => hero.rarity));
+  return {
+    ok: true,
+    heroes,
+    cost,
+    pityTriggered,
+    message: size === 1 ? `${heroes[0].name} respondeu ao chamado.` : `${size} heróis responderam ao chamado. Melhor: ${best}★.`,
+  };
+}
+
 export function summonHero(
   state: GameState,
   type: unknown,
   options: { random?: () => number; dateInput?: Date | string | number } = {},
 ): SummonHeroResult {
-  const summonType = normalizeSummonType(type);
-  const cost = getSummonCost(state, summonType, options.dateInput);
-
-  if (!canUsePaidSummon(state)) {
-    return {
-      ok: false,
-      cost,
-      message: "Conclua os cinco tickets iniciais e a escolha especial antes de abrir rituais pagos.",
-    };
-  }
-
-  const definition = selectAvailableHeroDefinitionForSummon(state, summonType, options);
-
-  if (!definition) {
-    return {
-      ok: false,
-      cost,
-      message: "Nao ha novos herois disponiveis no roster atual. Seus recursos nao foram consumidos.",
-    };
-  }
-
-  if (!spendResource(state, cost.resource, cost.amount)) {
-    return {
-      ok: false,
-      cost,
-      message: `Recursos insuficientes para invocacao ${summonType === "superior" ? "superior" : "comum"}.`,
-    };
-  }
-
-  const hero = createHeroFromDefinition(definition, { random: options.random });
-  registerSummonedHero(state, hero, summonType);
-
-  return {
-    ok: true,
-    hero,
-    cost,
-    message: `${hero.name} respondeu ao chamado.`,
-  };
+  const result = summonHeroes(state, type, 1, options);
+  if (!result.ok) return result;
+  return { ok: true, hero: result.heroes[0], cost: result.cost, message: result.message };
 }
