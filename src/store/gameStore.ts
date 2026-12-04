@@ -55,6 +55,8 @@ import {
   buyCurrencyAltarOffer,
   runDailyDungeon,
   type DailyDungeonRunResult,
+  progressRestaurantMeals,
+  assignTrainingInstructor,
   enhanceEquipment,
   assignViceMaster,
   runViceMasterDuties,
@@ -118,6 +120,7 @@ type GameStore = {
   resolveTowerEventChoice: (choiceId: string) => ActionResult & { startBattle?: boolean; battleStarted?: boolean };
   startTowerBattle: (options?: RunTowerBattleOptions) => RunTowerBattleResult;
   runDailyDungeon: (dungeonId: string, tierId: string) => DailyDungeonRunResult;
+  assignTrainingInstructor: (heroId: string | null) => ActionResult;
   startRepeatTowerBattle: (floor: number, options?: Omit<RunTowerBattleOptions, "repeatFloor">) => RunTowerBattleResult;
   addHeroToFormation: (heroId: string) => ActionResult;
   removeHeroFromFormation: (heroId: string) => ActionResult;
@@ -310,6 +313,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     regenerateEnergy(current, now);
     progressInfirmaryHealing(current, now);
+    progressRestaurantMeals(current, now);
     const trainingResult = progressTrainingForElapsedTime(current, now);
     const proficiencyOutcomes = progressProficienciesForTrainingResult(current, trainingResult, trainingResult.generatedAt);
     progressPotentialFromProficiencyOutcomes(current, proficiencyOutcomes, trainingResult.generatedAt);
@@ -429,6 +433,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ state: nextState, source: "manual" });
     return result;
   },
+  assignTrainingInstructor: (heroId) => mutateState(get, set, (state) => assignTrainingInstructor(state, heroId)),
   runDailyDungeon: (dungeonId, tierId) => {
     const current = get().state;
     const result = runDailyDungeon(current, dungeonId, tierId);

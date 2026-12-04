@@ -32,3 +32,11 @@ export type {
   TrainingProgressResult,
   TrainingState,
 } from "./trainingRules";
+export {
+  INSTRUCTOR_CONFIG,
+  assignTrainingInstructor,
+  getInstructorBonusForHero,
+  getTrainingInstructor,
+  isInstructorActive,
+} from "./trainingRules";
+export * from "./techniques";

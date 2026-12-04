@@ -237,6 +237,7 @@ export function BaseScreen() {
           ],
           body: (
             <>
+              {facilityBlock("restaurant")}
               <div className="sys-box stack-sm">
                 <span className="tiny faint">Vice-Mestre</span>
                 <p className="small">

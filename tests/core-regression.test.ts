@@ -108,6 +108,13 @@ import {
   runDailyDungeon,
   getDailyEntriesLeft,
   CLASS_SPECIALIZATIONS,
+  assignTrainingInstructor,
+  progressTrainingForElapsedTime,
+  getHeroTrainingProgress,
+  getHeroEffectiveStats,
+  getHeroTechniques,
+  progressRestaurantMeals,
+  upgradeFacility as upgradeFacilityAgain,
 } from "../src/game/index.ts";
 import type { EquipmentItem, GameState, Hero } from "../src/game/index.ts";
 
@@ -320,7 +327,7 @@ test("migration v0 normaliza save legado parcial e adiciona defaults atuais", ()
     towerFloor: 8,
   });
 
-  assert.equal(migrated.schemaVersion, 9);
+  assert.equal(migrated.schemaVersion, 10);
   assert.equal(migrated.saveVersion, 1);
 
   const imported = validateImportedSaveData(migrated);
@@ -386,21 +393,21 @@ test("migration preserva sistemas existentes e permite round-trip de importacao"
   const roundTrip = importGameStateFromText(serializeGameStateForExport(imported.state), 2_000);
   assert.equal(roundTrip.ok, true);
   if (!roundTrip.ok) return;
-  assert.equal(roundTrip.state.schemaVersion, 9);
+  assert.equal(roundTrip.state.schemaVersion, 10);
   assert.equal(roundTrip.state.saveVersion, 1);
   assert.equal(roundTrip.state.lastBattle?.id, "legacy_battle");
   assert.equal(roundTrip.state.affinities.legacya_legacyb.xp, 9);
 });
 
 test("migration rejeita schemas e versoes futuras", () => {
-  assert.equal(validateImportedSaveData({ schemaVersion: 10, saveVersion: 1 }).ok, false);
-  assert.equal(validateImportedSaveData({ schemaVersion: 9, saveVersion: 2 }).ok, false);
+  assert.equal(validateImportedSaveData({ schemaVersion: 11, saveVersion: 1 }).ok, false);
+  assert.equal(validateImportedSaveData({ schemaVersion: 10, saveVersion: 2 }).ok, false);
 });
 
 test("nova jornada recebe cinco tickets comuns e uma especial", () => {
   const state = createInitialState();
 
-  assert.equal(state.schemaVersion, 9);
+  assert.equal(state.schemaVersion, 10);
   assert.deepEqual(state.initialSummon, {
     commonRemaining: 5,
     specialAvailable: true,
@@ -869,7 +876,7 @@ test("rotina idle e deterministica, varia por bloco e nao modifica o save", () =
   assert.equal(hero.equipment, equipmentReference);
   assert.equal(hero.injuries, injuriesReference);
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 9);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 10);
 });
 
 test("relatorio idle agrupa areas e entrega contrato pronto para a UI", () => {
@@ -1165,7 +1172,7 @@ test("migration v2 adiciona campo de treino persistido e chega ao schema atual",
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 9);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 10);
   assert.ok(migrated.training);
   assert.deepEqual((migrated.training as { heroProgress: unknown }).heroProgress, {});
 
@@ -1391,7 +1398,7 @@ test("migration v3 adiciona proficiencias persistidas e chega ao schema atual", 
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 9);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 10);
   assert.ok(migrated.proficiencies);
   assert.deepEqual((migrated.proficiencies as { heroProgress: unknown }).heroProgress, {});
 });
@@ -1627,7 +1634,7 @@ test("migration v4 adiciona potencial persistido e chega ao schema atual", () =>
   });
 
   assert.equal(migrated.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 9);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 10);
   assert.ok(migrated.potential);
   assert.deepEqual((migrated.potential as { heroAnalysis: unknown }).heroAnalysis, {});
 });
@@ -2235,7 +2242,7 @@ test("preview marca custo como faltante quando nao ha recursos", () => {
 test("promocao nao adiciona campo persistido nem altera schemaVersion", () => {
   const state = createInitialState();
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 9);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 10);
   assert.equal("promotion" in state, false);
 });
 
@@ -2524,7 +2531,7 @@ test("getEarlyObjectiveTrack e puro e nao altera o estado", () => {
 test("trilha inicial nao cria campo persistido nem migration nova", () => {
   const state = createInitialState();
   assert.equal(state.schemaVersion, CURRENT_SAVE_SCHEMA_VERSION);
-  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 9);
+  assert.equal(CURRENT_SAVE_SCHEMA_VERSION, 10);
   assert.equal("earlyObjectives" in state, false);
   assert.equal("objectives" in state, false);
 });
@@ -2748,7 +2755,7 @@ test("heroi unico morto no hardcore nao volta ao portal", () => {
 
 test("save de schema 5 migra ate o atual com enfermaria, vice-mestre e loja", () => {
   const migrated = migrateSaveData({ schemaVersion: 5, saveVersion: 1, heroes: [] });
-  assert.equal(migrated.schemaVersion, 9);
+  assert.equal(migrated.schemaVersion, 10);
   assert.ok(migrated.infirmary);
   assert.ok(migrated.viceMaster);
   assert.ok(migrated.summonPity);
@@ -2860,4 +2867,56 @@ test("chefes dos andares 30 e 40 sao venciveis com equipe preparada", () => {
     }
     assert.ok(wins >= 6, `andar ${floor}: ${wins}/20 vitorias`);
   }
+});
+
+test("tecnicas de treino aumentam atributos em combate e liberam nos niveis 5 e 10", () => {
+  const state = buildDailyTeamState(12, 6);
+  const hero = state.heroes.find((entry) => entry.classKey === "archer" || entry.classKey === "rogue") ?? state.heroes[0];
+  const baseAtk = getHeroEffectiveStats(state, hero).atk;
+  state.training.currentFocusByHeroId[hero.id] = "damage";
+  state.training.heroProgress[hero.id] = { damage: { heroId: hero.id, focus: "damage", xp: 9 * 30, level: 10, updatedAt: 0 } };
+  const trainedAtk = getHeroEffectiveStats(state, hero).atk;
+  assert.ok(trainedAtk >= Math.round(baseAtk * 1.12), `${baseAtk} -> ${trainedAtk}`);
+  assert.deepEqual(getHeroTechniques(state, hero.id).map((technique) => technique.name), ["Golpe Preciso", "Execução"]);
+});
+
+test("instrutor exige nivel 10, nao treina e acelera os alunos fora da formacao", () => {
+  const now = Date.now();
+  const state = buildDailyTeamState(12, 6);
+  const [teacher, student] = state.heroes;
+  teacher.level = 9;
+  assert.equal(assignTrainingInstructor(state, teacher.id).ok, false);
+  teacher.level = 12;
+  state.heroes.forEach((hero) => (hero.currentHp = hero.stats.hp));
+  state.formation = [student.id];
+  assert.equal(assignTrainingInstructor(state, teacher.id).ok, true);
+  state.training.lastTrainingAt = now - 60 * 60 * 1000;
+  const result = progressTrainingForElapsedTime(state, now);
+  assert.ok(result.skippedHeroIds.includes(teacher.id));
+  const focus = state.training.currentFocusByHeroId[student.id] ?? Object.keys(state.training.heroProgress[student.id] ?? {})[0];
+  const progress = getHeroTrainingProgress(state, student.id, focus as never);
+  assert.ok(progress.xp >= 12, `xp do aluno: ${progress.xp}`);
+  state.formation = [teacher.id];
+  state.training.lastTrainingAt = now;
+  state.training.lastTrainingAt = now - 60 * 60 * 1000;
+  const before = getHeroTrainingProgress(state, student.id, focus as never).xp;
+  progressTrainingForElapsedTime(state, now);
+  assert.equal(getHeroTrainingProgress(state, student.id, focus as never).xp - before, 6, "instrutor em formacao nao ensina");
+});
+
+test("restaurante recupera moral ate o teto do nivel", () => {
+  const now = Date.now();
+  const state = buildDailyTeamState(8, 6);
+  state.resources.crystals = 1000;
+  state.resources.gold = 5000;
+  assert.equal(upgradeFacilityAgain(state, "restaurant").ok, true);
+  state.heroes.forEach((hero) => (hero.morale = 40));
+  state.heroes[0].morale = 95;
+  state.infirmary.lastMealAt = now - 60 * 60 * 1000;
+  progressRestaurantMeals(state, now);
+  assert.equal(state.heroes[1].morale, 44);
+  assert.equal(state.heroes[0].morale, 95);
+  state.infirmary.lastMealAt = now - 20 * 60 * 60 * 1000;
+  progressRestaurantMeals(state, now);
+  assert.equal(state.heroes[1].morale, 70);
 });

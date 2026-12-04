@@ -7,7 +7,7 @@ import { EQUIPMENT_MAX_ENHANCE, getEnhancedBonusValue } from "../equipment/equip
  * (já persistido), então construir/melhorar não exige migration.
  * Só instalações com efeito real no domínio podem ser melhoradas.
  */
-export type FacilityId = "infirmary" | "trainingGround" | "forge";
+export type FacilityId = "infirmary" | "trainingGround" | "forge" | "restaurant";
 
 export type FacilityLevelInfo = {
   level: number;
@@ -56,6 +56,22 @@ export const FACILITY_DEFINITIONS: Record<FacilityId, FacilityDefinition> = {
       { crystals: 260, gold: 800 },
     ],
   },
+  restaurant: {
+    id: "restaurant",
+    name: "Restaurante",
+    maxLevel: 3,
+    requirement: "Anexo do Saguão. Libera ao vencer o andar 5.",
+    levels: [
+      { level: 1, effect: "Heróis na base recuperam 1 de moral a cada 15 min (até 70)." },
+      { level: 2, effect: "Heróis na base recuperam 1 de moral a cada 10 min (até 85)." },
+      { level: 3, effect: "Heróis na base recuperam 1 de moral a cada 6 min (até 100)." },
+    ],
+    upgradeCosts: [
+      { crystals: 150, gold: 400 },
+      { crystals: 300, gold: 900 },
+      { crystals: 500, gold: 1600 },
+    ],
+  },
   forge: {
     id: "forge",
     name: "Forja",
@@ -72,8 +88,9 @@ export const FACILITY_DEFINITIONS: Record<FacilityId, FacilityDefinition> = {
   },
 };
 
-export function isFacilityAvailable(state: Pick<GameState, "baseRooms">, id: FacilityId): boolean {
+export function isFacilityAvailable(state: Pick<GameState, "baseRooms"> & Partial<Pick<GameState, "towerFloor">>, id: FacilityId): boolean {
   if (id === "forge") return Math.floor(Number(state.baseRooms?.workshop) || 0) >= 1;
+  if (id === "restaurant") return Math.floor(Number(state.towerFloor) || 1) >= 6;
   return true;
 }
 
@@ -147,4 +164,44 @@ export function enhanceEquipment(state: GameState, itemId: string): { ok: boolea
   item.enhanceLevel = current + 1;
   item.bonusValue = getEnhancedBonusValue(Math.round(base), item.enhanceLevel);
   return { ok: true, message: `[${item.name} +${item.enhanceLevel}] O bônus subiu para ${item.bonusValue}.` };
+}
+
+// ---------------- Restaurante ----------------
+
+export const RESTAURANT_CONFIG = {
+  intervalMs: { 1: 15 * 60 * 1000, 2: 10 * 60 * 1000, 3: 6 * 60 * 1000 } as Record<number, number>,
+  moraleCap: { 1: 70, 2: 85, 3: 100 } as Record<number, number>,
+  maxOfflineMs: 8 * 60 * 60 * 1000,
+} as const;
+
+/**
+ * Refeições do Restaurante: a cada intervalo, heróis fora de expedição sobem
+ * 1 de moral até o teto do nível. Usa `infirmary.lastMealAt` como relógio.
+ */
+export function progressRestaurantMeals(state: GameState, now = Date.now()): number {
+  const level = getFacilityLevel(state, "restaurant");
+  const infirmary = state.infirmary as GameState["infirmary"] & { lastMealAt?: number };
+  if (!infirmary) return 0;
+  const last = Number(infirmary.lastMealAt);
+  if (level <= 0 || !Number.isFinite(last) || last <= 0 || last > now) {
+    infirmary.lastMealAt = now;
+    return 0;
+  }
+  const interval = RESTAURANT_CONFIG.intervalMs[level];
+  const elapsed = Math.min(now - last, RESTAURANT_CONFIG.maxOfflineMs);
+  const meals = Math.floor(elapsed / interval);
+  if (meals <= 0) return 0;
+  const cap = RESTAURANT_CONFIG.moraleCap[level];
+  const away = new Set(state.activeExpeditions.flatMap((expedition) => expedition.heroIds));
+  let gained = 0;
+  state.heroes.forEach((hero) => {
+    if (away.has(hero.id)) return;
+    const morale = Math.floor(Number(hero.morale) || 0);
+    if (morale >= cap) return;
+    const next = Math.min(cap, morale + meals);
+    gained += next - morale;
+    hero.morale = next;
+  });
+  infirmary.lastMealAt = now - last > RESTAURANT_CONFIG.maxOfflineMs ? now : last + meals * interval;
+  return gained;
 }

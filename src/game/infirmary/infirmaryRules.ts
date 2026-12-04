@@ -31,6 +31,7 @@ export function normalizeInfirmaryState(state: GameState, now = Date.now()): voi
   state.infirmary = {
     attendantHeroId: attendant && state.heroes.some((hero) => hero.id === attendant) ? attendant : null,
     lastHealAt: Number.isFinite(lastHealAt) && lastHealAt > 0 ? Math.min(lastHealAt, now) : now,
+    lastMealAt: Number.isFinite(Number(raw.lastMealAt)) && Number(raw.lastMealAt) > 0 ? Math.min(Number(raw.lastMealAt), now) : now,
   };
 }
 

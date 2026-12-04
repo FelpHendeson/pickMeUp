@@ -497,7 +497,7 @@ export type GameState = {
   achievements: AchievementState;
   lastSavedAt: string | null;
   lastEnergyAt: number;
-  infirmary: { attendantHeroId: string | null; lastHealAt: number };
+  infirmary: { attendantHeroId: string | null; lastHealAt: number; lastMealAt?: number };
   viceMaster: { heroId: string | null; lastSeenAt: number };
   summonPity: { advancedSinceHigh: number };
   dailyDungeon: { dayKey: string; entries: number };

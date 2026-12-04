@@ -23,9 +23,11 @@ export type TrainingState = {
   currentFocusByHeroId: Record<string, TrainingFocus>;
   heroProgress: Record<string, Partial<Record<TrainingFocus, HeroTrainingProgress>>>;
   lastTrainingAt: number | null;
+  /** Herói que instrui os demais no Campo de Treino (não treina enquanto instrui). */
+  instructorHeroId: string | null;
 };
 
-export type TrainingBlockReason = "expedition" | "injury" | "criticalHp" | "lowMorale";
+export type TrainingBlockReason = "expedition" | "injury" | "criticalHp" | "lowMorale" | "instructor";
 
 export type TrainingEligibility = {
   canTrain: boolean;
@@ -93,8 +95,17 @@ export function createTrainingState(now = Date.now()): TrainingState {
     currentFocusByHeroId: {},
     heroProgress: {},
     lastTrainingAt: normalizeTimestamp(now, 0),
+    instructorHeroId: null,
   };
 }
+
+export const INSTRUCTOR_CONFIG = {
+  minLevel: 10,
+  /** XP extra por bloco para cada herói treinando. */
+  xpBonusPerBlock: 1,
+  /** XP extra adicional quando o foco do aluno é a especialidade da classe do instrutor. */
+  matchingFocusBonus: 1,
+} as const;
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -141,7 +152,48 @@ export function normalizeTrainingState(state: GameState, now = Date.now()): void
     currentFocusByHeroId,
     heroProgress,
     lastTrainingAt: normalizeTimestamp(source.lastTrainingAt, now),
+    instructorHeroId:
+      typeof source.instructorHeroId === "string" && validHeroIds.has(source.instructorHeroId) ? source.instructorHeroId : null,
   };
+}
+
+export function getTrainingInstructor(state: GameState): Hero | null {
+  const id = state.training?.instructorHeroId;
+  return id ? state.heroes.find((hero) => hero.id === id) ?? null : null;
+}
+
+/** O instrutor só ensina quando está na base (fora da formação e de expedição). */
+export function isInstructorActive(state: GameState): boolean {
+  const instructor = getTrainingInstructor(state);
+  return Boolean(instructor && !state.formation.includes(instructor.id) && !isHeroOnExpedition(state, instructor.id));
+}
+
+export function assignTrainingInstructor(state: GameState, heroId: string | null): { ok: boolean; message: string } {
+  const training = getTraining(state);
+  if (!heroId) {
+    training.instructorHeroId = null;
+    return { ok: true, message: "O Campo de Treino ficou sem instrutor." };
+  }
+  const hero = findHero(state, heroId);
+  if (!hero) return { ok: false, message: "Herói não encontrado." };
+  if (hero.level < INSTRUCTOR_CONFIG.minLevel) {
+    return { ok: false, message: `Instrutores precisam de nível ${INSTRUCTOR_CONFIG.minLevel}. ${hero.name} está no nível ${hero.level}.` };
+  }
+  training.instructorHeroId = hero.id;
+  const focus = getTrainingFocusDefinition(getRecommendedTrainingFocusForHero(hero));
+  return {
+    ok: true,
+    message: `[${hero.name} agora é instrutor.] Alunos ganham +${INSTRUCTOR_CONFIG.xpBonusPerBlock} XP por bloco, +${INSTRUCTOR_CONFIG.xpBonusPerBlock + INSTRUCTOR_CONFIG.matchingFocusBonus} em ${focus?.label ?? "sua especialidade"}.`,
+  };
+}
+
+/** XP extra por bloco que o instrutor dá a um aluno específico. */
+export function getInstructorBonusForHero(state: GameState, heroId: string): number {
+  if (!isInstructorActive(state)) return 0;
+  const instructor = getTrainingInstructor(state)!;
+  if (instructor.id === heroId) return 0;
+  const match = getHeroTrainingFocus(state, heroId) === getRecommendedTrainingFocusForHero(instructor);
+  return INSTRUCTOR_CONFIG.xpBonusPerBlock + (match ? INSTRUCTOR_CONFIG.matchingFocusBonus : 0);
 }
 
 function getTraining(state: GameState): TrainingState {
@@ -189,6 +241,9 @@ function getCurrentHpRatio(hero: Hero): number {
 }
 
 export function getTrainingEligibility(state: GameState, hero: Hero): TrainingEligibility {
+  if (state.training?.instructorHeroId === hero.id) {
+    return { canTrain: false, reasonCode: "instructor", reason: "Instruindo os demais no Campo de Treino." };
+  }
   if (isHeroOnExpedition(state, hero.id)) {
     return { canTrain: false, reasonCode: "expedition", reason: "Treino pausado: herói em expedição." };
   }
@@ -297,7 +352,7 @@ export function progressTrainingForElapsedTime(state: GameState, now = Date.now(
       skippedHeroIds.push(hero.id);
       return;
     }
-    progressHeroTraining(state, hero.id, xpPerHero, generatedAt);
+    progressHeroTraining(state, hero.id, xpPerHero + blocks * getInstructorBonusForHero(state, hero.id), generatedAt);
     trainedHeroIds.push(hero.id);
   });
 

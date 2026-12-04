@@ -456,3 +456,9 @@ Custos exatos em `src/game/facilities/facilityRules.ts`. O nível fica em `baseR
 - Tiers: Baixo (andar 6, inimigos ~8, +60 XP), Médio (andar 16, inimigos ~19, +160 XP), Alto (andar 26, inimigos ~29, +320 XP).
 - Limite: 3 entradas/dia somadas entre masmorras, 4 de energia cada; reinicia na virada do dia local.
 - Recompensa só na vitória; derrota consome energia e entrada.
+
+## Técnicas, instrutor e Restaurante (0.15)
+
+- Bônus de treino por foco: `(nível - 1) × 0,5%` + 3% no nível 5 + 5% no nível 10, aplicado aos atributos do foco; soma entre focos.
+- Instrutor: nível mínimo 10; bônus +1 XP/bloco (+2 no foco da classe do instrutor); inativo na formação ou em expedição; não treina enquanto instrui.
+- Restaurante: níveis 1–3, intervalo 15/10/6 min, teto de moral 70/85/100, ignora heróis em expedição, offline máx. 8 h.

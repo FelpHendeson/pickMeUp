@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from "../config";
 import type { PartialGameState } from "../types";
 
-export const CURRENT_SAVE_SCHEMA_VERSION = 9;
+export const CURRENT_SAVE_SCHEMA_VERSION = 10;
 
 type SaveRecord = Record<string, unknown>;
 type SaveMigration = (save: SaveRecord) => SaveRecord;
@@ -103,6 +103,12 @@ const migrations: Record<number, SaveMigration> = {
     ...save,
     schemaVersion: 9,
     dailyDungeon: save.dailyDungeon ?? { dayKey: "", entries: 0 },
+  }),
+  9: (save) => ({
+    ...save,
+    schemaVersion: 10,
+    training: save.training ? { ...(save.training as object), instructorHeroId: (save.training as { instructorHeroId?: unknown }).instructorHeroId ?? null } : save.training,
+    infirmary: save.infirmary ? { ...(save.infirmary as object), lastMealAt: (save.infirmary as { lastMealAt?: unknown }).lastMealAt ?? Date.now() } : save.infirmary,
   }),
 };
 
