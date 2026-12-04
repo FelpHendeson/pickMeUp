@@ -48,6 +48,8 @@ import {
   progressPotentialFromProficiencyOutcomes,
   analyzeHeroPotential,
   promoteHero,
+  progressInfirmaryHealing,
+  assignInfirmaryAttendant,
   type EquipmentSlot,
   type GameState,
   type PartialGameState,
@@ -68,6 +70,9 @@ const GAME_TOAST_EVENT = "ascensao:toast";
 type GameStore = {
   state: GameState;
   source: "initial" | "local-storage" | "manual" | "cloud-postgres";
+  /** Preenchido quando o save local existe mas não pôde ser lido; a escrita fica bloqueada. */
+  saveIssue: { message: string; backupKey: string | null } | null;
+  assignInfirmaryAttendant: (heroId: string | null) => ActionResult;
   loadLocalSave: (options?: { silent?: boolean }) => { ok: true; state: GameState } | { ok: false; message: string };
   replaceState: (state: PartialGameState) => void;
   resetLocalState: () => void;
@@ -121,15 +126,40 @@ function readLocalSave(): unknown {
   return raw ? JSON.parse(raw) : null;
 }
 
+/**
+ * Quando existe um save que não pôde ser carregado (JSON inválido ou versão futura),
+ * nenhuma escrita automática pode sobrescrevê-lo. Ele é copiado para uma chave de backup
+ * e a persistência fica bloqueada até o jogador escolher importar ou começar de novo.
+ */
+let persistenceBlocked = false;
+
+function backupUnreadableSave(reason: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(GAME_CONFIG.saveKey);
+    if (!raw) return null;
+    const backupKey = `${GAME_CONFIG.saveKey}-backup-${Date.now()}`;
+    window.localStorage.setItem(backupKey, raw);
+    window.localStorage.setItem(`${GAME_CONFIG.saveKey}-backup-reason`, reason);
+    return backupKey;
+  } catch {
+    return null;
+  }
+}
+
 function writeLocalSave(state: GameState): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(
-    GAME_CONFIG.saveKey,
-    JSON.stringify({
-      ...state,
-      lastSavedAt: new Date().toISOString(),
-    }),
-  );
+  if (typeof window === "undefined" || persistenceBlocked) return;
+  try {
+    window.localStorage.setItem(
+      GAME_CONFIG.saveKey,
+      JSON.stringify({
+        ...state,
+        lastSavedAt: new Date().toISOString(),
+      }),
+    );
+  } catch {
+    emitFeedbackToast({ ok: false, message: "Não foi possível gravar o save neste navegador (armazenamento cheio ou bloqueado)." }, { tone: "danger", title: "Save" });
+  }
 }
 
 function emitFeedbackToast(result: ActionResult, options?: { title?: string; tone?: FeedbackToastTone }): void {
@@ -177,22 +207,42 @@ function mutateState<T extends ActionResult>(
 export const useGameStore = create<GameStore>((set, get) => ({
   state: createInitialState(),
   source: "initial",
+  saveIssue: null,
   loadLocalSave: (options) => {
     try {
       const raw = readLocalSave();
       if (!raw) {
+        // Nova jornada: garante que a cena de abertura apareça já na primeira visita.
+        const fresh = get().state;
+        initializeNarrativeForSession(fresh);
+        set({ state: { ...fresh }, saveIssue: null });
         const result = { ok: false, message: "Nenhum save local encontrado neste navegador." } as const;
         if (!options?.silent) emitFeedbackToast(result);
         return result;
       }
 
-      const state = hydrateLoadedState(raw as PartialGameState);
-      set({ state, source: "local-storage" });
+      let state: GameState;
+      try {
+        state = hydrateLoadedState(raw as PartialGameState);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Save local incompatível.";
+        persistenceBlocked = true;
+        const backupKey = backupUnreadableSave(message);
+        set({ saveIssue: { message, backupKey } });
+        const result = { ok: false, message: `${message} O save original foi preservado.` } as const;
+        if (!options?.silent) emitFeedbackToast(result);
+        return result;
+      }
+      persistenceBlocked = false;
+      set({ state, source: "local-storage", saveIssue: null });
       applyPreferencesToDocument();
       if (!options?.silent) emitFeedbackToast({ ok: true, message: "Save local carregado deste navegador." });
       return { ok: true, state };
     } catch {
-      const result = { ok: false, message: "Save local existe, mas nao pode ser lido como JSON valido." } as const;
+      persistenceBlocked = true;
+      const backupKey = backupUnreadableSave("JSON inválido");
+      set({ saveIssue: { message: "O save local existe, mas não pôde ser lido.", backupKey } });
+      const result = { ok: false, message: "Save local existe, mas não pode ser lido. O conteúdo original foi preservado." } as const;
       if (!options?.silent) emitFeedbackToast(result);
       return result;
     }
@@ -202,9 +252,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ state: next, source: "manual" });
   },
   resetLocalState: () => {
+    persistenceBlocked = false;
     const state = createInitialState();
     writeLocalSave(state);
-    set({ state, source: "initial" });
+    set({ state, source: "initial", saveIssue: null });
     emitFeedbackToast({ ok: true, message: "Save reiniciado. Uma nova jornada começou." }, { tone: "danger", title: "Save resetado" });
   },
   persistLocalSave: () => {
@@ -215,12 +266,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
   refreshSession: () => {
     const current = get().state;
     regenerateEnergy(current);
+    progressInfirmaryHealing(current);
     const trainingResult = progressTrainingForElapsedTime(current);
     const proficiencyOutcomes = progressProficienciesForTrainingResult(current, trainingResult, trainingResult.generatedAt);
     progressPotentialFromProficiencyOutcomes(current, proficiencyOutcomes, trainingResult.generatedAt);
     const nextState = commitState(current);
     set({ state: nextState, source: get().source === "initial" ? "initial" : "manual" });
   },
+  assignInfirmaryAttendant: (heroId) => mutateState(get, set, (state) => assignInfirmaryAttendant(state, heroId)),
   continueNarrative: (sceneId) => mutateState(get, set, (state) => markNarrativeSceneSeen(state, sceneId)),
   skipNarrative: (sceneId) => mutateState(get, set, (state) => skipNarrativeScene(state, sceneId)),
   clearChapterCompletion: () => mutateState(get, set, (state) => clearChapterCompletion(state)),
@@ -237,8 +290,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return parsed;
     }
     initializeNarrativeForSession(parsed.state);
+    persistenceBlocked = false;
     const state = commitState(parsed.state);
-    set({ state, source: "manual" });
+    set({ state, source: "manual", saveIssue: null });
     const result = { ok: true, message: "Save importado e normalizado." };
     emitFeedbackToast(result);
     return result;

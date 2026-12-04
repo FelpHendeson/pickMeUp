@@ -1,6 +1,16 @@
 import { InvalidPlayerSavePayloadError, createPlayerSaveSnapshot, getLatestPlayerSave } from "@/src/lib/playerSave";
 import { NextResponse } from "next/server";
 
+/**
+ * Save na nuvem desativado: a API não tinha autenticação, então qualquer pessoa com o
+ * playerId podia ler ou substituir um save. Ela só volta quando existir login.
+ * CLOUD_SAVE_API_ENABLED=true reabilita apenas para desenvolvimento local.
+ */
+function cloudSaveDisabled() {
+  if (process.env.CLOUD_SAVE_API_ENABLED === "true" && process.env.NODE_ENV !== "production") return null;
+  return NextResponse.json({ message: "Save na nuvem desativado até existir autenticação." }, { status: 410 });
+}
+
 type RouteContext = {
   params: Promise<{ playerId: string }>;
 };
@@ -18,6 +28,8 @@ function databaseUnavailableResponse(error: unknown) {
 }
 
 export async function GET(_request: Request, context: RouteContext) {
+  const disabled = cloudSaveDisabled();
+  if (disabled) return disabled;
   const { playerId } = await context.params;
   if (!playerId) return NextResponse.json({ message: "playerId obrigatorio." }, { status: 400 });
 
@@ -31,6 +43,8 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PUT(request: Request, context: RouteContext) {
+  const disabled = cloudSaveDisabled();
+  if (disabled) return disabled;
   const { playerId } = await context.params;
   if (!playerId) return NextResponse.json({ message: "playerId obrigatorio." }, { status: 400 });
 
