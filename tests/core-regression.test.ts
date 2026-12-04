@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  getTrainingGroundMultiplier,
+  upgradeFacility,
   assignInfirmaryAttendant,
   getInfirmaryHealRate,
   getWeeklyTowerRewardOptions,
@@ -2712,4 +2714,20 @@ test("save de schema 5 migra para 6 com enfermaria", () => {
   const migrated = migrateSaveData({ schemaVersion: 5, saveVersion: 1, heroes: [] });
   assert.equal(migrated.schemaVersion, 6);
   assert.ok(migrated.infirmary);
+});
+
+test("instalacoes: melhorar enfermaria e campo de treino custa recursos e acelera efeitos", () => {
+  const state = createInitialState();
+  state.resources.crystals = 1000;
+  state.resources.gold = 5000;
+  const before = getInfirmaryHealRate(state).pctPerMinute;
+  assert.equal(upgradeFacility(state, "infirmary").ok, true);
+  assert.equal(state.baseRooms.infirmary, 2);
+  assert.ok(getInfirmaryHealRate(state).pctPerMinute > before);
+  assert.equal(getTrainingGroundMultiplier(state), 1);
+  assert.equal(upgradeFacility(state, "trainingGround").ok, true);
+  assert.equal(getTrainingGroundMultiplier(state), 2);
+  state.resources.crystals = 0;
+  assert.equal(upgradeFacility(state, "infirmary").ok, false);
+  assert.equal(state.baseRooms.infirmary, 2);
 });

@@ -50,6 +50,8 @@ import {
   promoteHero,
   progressInfirmaryHealing,
   assignInfirmaryAttendant,
+  upgradeFacility,
+  type FacilityId,
   type EquipmentSlot,
   type GameState,
   type PartialGameState,
@@ -73,6 +75,7 @@ type GameStore = {
   /** Preenchido quando o save local existe mas não pôde ser lido; a escrita fica bloqueada. */
   saveIssue: { message: string; backupKey: string | null } | null;
   assignInfirmaryAttendant: (heroId: string | null) => ActionResult;
+  upgradeFacility: (id: FacilityId) => ActionResult;
   loadLocalSave: (options?: { silent?: boolean }) => { ok: true; state: GameState } | { ok: false; message: string };
   replaceState: (state: PartialGameState) => void;
   resetLocalState: () => void;
@@ -278,6 +281,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const nextState = commitState(current);
     set({ state: nextState, source: get().source === "initial" ? "initial" : "manual" });
   },
+  upgradeFacility: (id) => mutateState(get, set, (state) => upgradeFacility(state, id)),
   assignInfirmaryAttendant: (heroId) => mutateState(get, set, (state) => assignInfirmaryAttendant(state, heroId)),
   // Cenas narrativas não geram toast: a própria cena fechando já é o retorno visual.
   continueNarrative: (sceneId) => mutateState(get, set, (state) => markNarrativeSceneSeen(state, sceneId), { silent: true }),

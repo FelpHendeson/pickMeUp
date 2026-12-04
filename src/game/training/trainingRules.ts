@@ -1,3 +1,4 @@
+import { getTrainingGroundMultiplier } from "../facilities/facilityRules";
 import { isHeroOnExpedition } from "../expeditions";
 import type { GameState, Hero } from "../types";
 import {
@@ -289,7 +290,7 @@ export function progressTrainingForElapsedTime(state: GameState, now = Date.now(
     return { appliedBlocks: 0, xpPerHero: 0, trainedHeroIds, skippedHeroIds, generatedAt };
   }
 
-  const xpPerHero = blocks * TRAINING_CONFIG.xpPerBlock;
+  const xpPerHero = blocks * TRAINING_CONFIG.xpPerBlock * getTrainingGroundMultiplier(state);
   state.heroes.forEach((hero) => {
     const eligibility = getTrainingEligibility(state, hero);
     if (!eligibility.canTrain) {

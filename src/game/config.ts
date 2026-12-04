@@ -1,7 +1,7 @@
 export const GAME_CONFIG = {
   saveKey: "ascensao-dos-ecos-save-v1",
   saveVersion: 1,
-  gameVersion: "0.11.0",
+  gameVersion: "0.12.0",
   commonSummonCost: 100,
   superiorSummonCost: 100,
   towerEnergyCost: 5,

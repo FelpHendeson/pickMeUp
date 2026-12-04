@@ -1,6 +1,7 @@
 import type { GameState, Hero } from "../types";
 import { getHeroEffectiveStats } from "../equipment/heroEffectiveStats";
 import { isHeroOnExpedition } from "../expeditions/expeditionRules";
+import { getInfirmaryLevelMultiplier } from "../facilities/facilityRules";
 
 export type InfirmaryState = {
   attendantHeroId: string | null;
@@ -52,7 +53,7 @@ export function getInfirmaryAttendant(state: GameState): Hero | null {
 export function getInfirmaryHealRate(state: GameState): { pctPerMinute: number; attendantActive: boolean; label: string } {
   const attendant = getInfirmaryAttendant(state);
   const roomLevel = Math.max(0, Math.floor(Number(state.baseRooms?.infirmary) || 0));
-  let pct: number = INFIRMARY_CONFIG.passivePctPerTick;
+  let pct: number = INFIRMARY_CONFIG.passivePctPerTick * getInfirmaryLevelMultiplier(state);
   let attendantActive = false;
 
   if (attendant && roomLevel > 0 && !isHeroBusy(state, attendant.id)) {
