@@ -1,10 +1,18 @@
 # Estado Atual e Roadmap de Retomada
 
 **Data:** 04/12/2026
-**Versão:** 0.11.0
+**Versão:** 0.12.0
 **Branch canônica:** `master`
 
-## 0. Entrega 0.11 — rework mobile, integridade e PWA
+## 0. Entrega 0.12 — Sala de Espera no estilo Pick Me Up
+
+O hub deixou de ser cartões e listas. A aba Guilda mostra a **Sala de Espera** em corte, como o Mestre observa a guilda no jogo do manhwa: Portal de Invocação no topo, Quartel e Enfermaria, Campo de Treino e Arsenal, e no térreo o Saguão e o Portão da Masmorra. Os heróis aparecem como figuras chibi (SVG) na sala da sua rotina do Lobby Vivo, com balões de estado (ferido, treinando, descansando, em cura). Tocar numa sala abre uma **janela de sistema** com colchetes; tocar num herói abre a ficha.
+
+- Mensagens do jogo (toasts, missão principal, registro) usam o estilo de janela de sistema.
+- **Instalações:** Enfermaria e Campo de Treino podem ser ampliadas até o nível 3 com cristais e ouro (`src/game/facilities/`). Enfermaria acelera a cura passiva (1% → 1,5% → 2%/min); Campo de Treino multiplica o XP do treino (1x → 2x → 3x). O nível usa `baseRooms`, sem migration.
+- Código: `app/components/game/lobby/` (`LobbyScene`, `HeroFigure`).
+
+## 0.1 Entrega 0.11 — rework mobile, integridade e PWA
 
 Interface reconstruída do zero em `app/components/game/` (shell, navegação e 13 telas) com um único design system em `app/styles/game.css`. A interface antiga (`app/components/layout`, `heroes`, `tower`, `systems`, `progression`, `inventory`, `settings`, `globals.css`, `mobile.css`, `game-layout.tsx`, `primitives.tsx`) foi removida.
 

@@ -416,3 +416,12 @@ Consulte `qa-local-checklist.md` para QA manual.
 
 - A promoção eleva o limite de nível e recalcula os atributos pelo multiplicador de raridade, preservando a proporção de HP atual.
 - A mensagem de sucesso informa o novo limite e os ganhos de atributo.
+
+## Instalações da Sala de Espera (0.12)
+
+| Instalação | Nv 1 | Nv 2 (◆100–120, ◈250–300) | Nv 3 (◆260–300, ◈800–900) |
+| --- | --- | --- | --- |
+| Enfermaria | 1% HP/min | 1,5% HP/min | 2% HP/min |
+| Campo de Treino | 1 XP/10 min | 2 XP/10 min | 3 XP/10 min |
+
+Custos exatos em `src/game/facilities/facilityRules.ts`. O nível fica em `baseRooms`.

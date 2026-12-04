@@ -118,7 +118,22 @@ export function SectionTitle({ title, aside }: { title: string; aside?: ReactNod
   );
 }
 
-export function Sheet({ open, onClose, title, eyebrow, children }: { open: boolean; onClose: () => void; title: string; eyebrow?: string; children: ReactNode }) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  eyebrow,
+  system,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  eyebrow?: string;
+  /** Janela de sistema no estilo do jogo: título entre colchetes e moldura arcana. */
+  system?: boolean;
+  children: ReactNode;
+}) {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -136,12 +151,12 @@ export function Sheet({ open, onClose, title, eyebrow, children }: { open: boole
   if (!open) return null;
   return (
     <div className="sheet-backdrop" onClick={onClose} role="presentation">
-      <section aria-label={title} aria-modal="true" className="sheet" onClick={(event) => event.stopPropagation()} role="dialog">
+      <section aria-label={title} aria-modal="true" className={`sheet ${system ? "system" : ""}`} onClick={(event) => event.stopPropagation()} role="dialog">
         <div className="sheet-grip" />
         <div className="sheet-head">
           <div>
             {eyebrow ? <span className="eyebrow">{eyebrow}</span> : null}
-            <h2>{title}</h2>
+            <h2>{system ? `[ ${title} ]` : title}</h2>
           </div>
           <button aria-label="Fechar" className="icon-btn" onClick={onClose} type="button">
             ×

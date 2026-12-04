@@ -1,260 +1,276 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import {
+  FACILITY_DEFINITIONS,
   RELIC_DEFINITIONS,
   getActiveWeeklyEvent,
   getClaimableMissionCount,
   getEarlyObjectiveTrack,
+  getFacilityLevel,
+  getFacilityUpgradeCost,
   getFormationHeroCount,
   getFormationPower,
   getHeroHp,
   getInfirmaryAttendant,
+  getInfirmaryHealRate,
   getLobbyLivingReport,
   getRelicState,
   getRelicUpgradeCost,
   getUnequippedInventory,
   isExpeditionComplete,
   isRelicUnlocked,
+  type FacilityId,
+  type LobbyHeroCard,
 } from "@/src/game";
 import { useGameStore } from "@/src/store/gameStore";
-import { routeFromLegacyTab, useNav, type Route } from "../nav";
-import { Bar, Crest, SectionTitle } from "../ui";
+import { routeFromLegacyTab, useNav } from "../nav";
+import { Sheet } from "../ui";
+import { LOCATION_TO_ROOM, LobbyScene, type RoomId, type RoomView } from "../lobby/LobbyScene";
 
-type Room = {
-  id: string;
-  title: string;
-  glyph: string;
-  color: string;
-  status: string;
-  alert?: { label: string; tone: string };
-  route: Route | { tab: "portal" | "heroes" };
-};
+type RoomAction = { label: string; primary?: boolean; disabled?: boolean; onClick: () => void };
 
 export function BaseScreen() {
   const state = useGameStore((store) => store.state);
+  const upgradeFacility = useGameStore((store) => store.upgradeFacility);
   const { go, tabTo } = useNav();
+  const [openRoom, setOpenRoom] = useState<RoomId | null>(null);
   const now = Date.now();
 
-  const weekly = getActiveWeeklyEvent();
-  const track = getEarlyObjectiveTrack(state);
   const lobby = getLobbyLivingReport(state, now);
+  const track = getEarlyObjectiveTrack(state);
+  const weekly = getActiveWeeklyEvent();
   const formationCount = getFormationHeroCount(state);
-  const power = getFormationPower(state);
-
-  const wounded = state.heroes.filter((hero) => {
-    const hp = getHeroHp(state, hero);
-    return hp.current < hp.max || hero.injuries.length > 0;
-  });
-  const attendant = getInfirmaryAttendant(state);
   const readyExpeditions = state.activeExpeditions.filter((entry) => isExpeditionComplete(entry, now)).length;
   const claimable = getClaimableMissionCount(state);
   const unequipped = getUnequippedInventory(state).length;
+  const attendant = getInfirmaryAttendant(state);
+  const wounded = state.heroes.filter((hero) => {
+    const hp = getHeroHp(state, hero);
+    return hp.current < hp.max || hero.injuries.length > 0;
+  }).length;
   const upgradeableRelics = RELIC_DEFINITIONS.filter((relic) => {
     const relicState = getRelicState(state, relic.id);
     return isRelicUnlocked(state, relic) && relicState.level < relic.maxLevel && state.echoFragments >= getRelicUpgradeCost(relic, relicState.level);
   }).length;
-  const portalLeft = state.initialSummon.commonRemaining + (state.pendingRecruitmentChoice ? 1 : 0);
+  const away = lobby.groups.flatMap((group) => group.heroes).filter((card) => card.onExpedition).length;
 
-  const rooms: Room[] = [
-    {
-      id: "portal",
-      title: "Portal",
-      glyph: "✺",
-      color: "var(--violet)",
-      status: state.initialSummon.commonRemaining > 0 ? `${state.initialSummon.commonRemaining} convocações grátis` : "Invocar e recrutar",
-      alert: portalLeft > 0 ? { label: String(portalLeft), tone: "violet" } : undefined,
-      route: { tab: "portal" },
-    },
-    {
-      id: "barracks",
-      title: "Quartel",
-      glyph: "♟",
-      color: "var(--gold)",
-      status: `${state.heroes.length} heróis · ${formationCount}/5 na formação`,
-      route: { tab: "heroes" },
-    },
-    {
-      id: "infirmary",
-      title: "Enfermaria",
-      glyph: "✚",
-      color: "var(--success)",
-      status: wounded.length ? `${wounded.length} em recuperação${attendant ? ` · ${attendant.name}` : ""}` : attendant ? `${attendant.name} de plantão` : "Todos de pé",
-      alert: wounded.length ? { label: String(wounded.length), tone: "danger" } : undefined,
-      route: { name: "infirmary" },
-    },
-    {
-      id: "training",
-      title: "Campo de Treino",
-      glyph: "⚔",
-      color: "var(--ember)",
-      status: `${lobby.summary.training} treinando`,
-      route: { name: "training" },
-    },
-    {
-      id: "expeditions",
-      title: "Expedições",
-      glyph: "☽",
-      color: "var(--arcane)",
-      status: state.activeExpeditions.length ? `${state.activeExpeditions.length} em campo` : "Nenhuma em andamento",
-      alert: readyExpeditions ? { label: `${readyExpeditions} pronta${readyExpeditions > 1 ? "s" : ""}`, tone: "arcane" } : undefined,
-      route: { name: "expeditions" },
-    },
-    {
-      id: "arsenal",
-      title: "Arsenal",
-      glyph: "⛨",
-      color: "var(--c-guardian)",
-      status: unequipped ? `${unequipped} itens sem dono` : "Equipamentos e poções",
-      route: { name: "inventory" },
-    },
-    {
-      id: "board",
-      title: "Quadro de Missões",
-      glyph: "✉",
-      color: "var(--warning)",
-      status: claimable ? "Recompensas para coletar" : "Diárias e conquistas",
-      alert: claimable ? { label: String(claimable), tone: "gold" } : undefined,
-      route: { name: "missions" },
-    },
-    {
-      id: "reliquary",
-      title: "Relicário",
-      glyph: "✧",
-      color: "var(--c-rogue)",
-      status: `${state.echoFragments} fragmentos de eco`,
-      alert: upgradeableRelics ? { label: "Melhorar", tone: "violet" } : undefined,
-      route: { name: "relics" },
-    },
-  ];
+  const rooms = useMemo(() => {
+    const byRoom: Record<RoomId, LobbyHeroCard[]> = { portal: [], barracks: [], infirmary: [], training: [], arsenal: [], hall: [], gate: [] };
+    lobby.groups.forEach((group) => {
+      group.heroes.forEach((card) => {
+        byRoom[LOCATION_TO_ROOM[card.location] ?? "hall"].push(card);
+      });
+    });
+    const views: Record<RoomId, RoomView> = {
+      portal: {
+        id: "portal",
+        title: "Portal de Invocação",
+        heroes: byRoom.portal,
+        alert: state.initialSummon.commonRemaining > 0 || state.pendingRecruitmentChoice ? "!" : null,
+        note: state.initialSummon.commonRemaining > 0 ? `${state.initialSummon.commonRemaining} convocações grátis` : undefined,
+      },
+      barracks: { id: "barracks", title: "Quartel", heroes: byRoom.barracks },
+      infirmary: { id: "infirmary", title: "Enfermaria", level: getFacilityLevel(state, "infirmary"), heroes: byRoom.infirmary, alert: wounded ? String(wounded) : null },
+      training: { id: "training", title: "Campo de Treino", level: getFacilityLevel(state, "trainingGround"), heroes: byRoom.training },
+      arsenal: { id: "arsenal", title: "Arsenal", heroes: byRoom.arsenal, alert: unequipped || upgradeableRelics ? "!" : null },
+      hall: { id: "hall", title: "Saguão", heroes: byRoom.hall, alert: claimable ? String(claimable) : null },
+      gate: {
+        id: "gate",
+        title: "Portão da Masmorra",
+        heroes: byRoom.gate,
+        alert: readyExpeditions ? "!" : null,
+        note: away ? `${away} em expedição` : `Andar ${Math.min(state.towerFloor, 40)}`,
+      },
+    };
+    return views;
+  }, [lobby, state, wounded, unequipped, upgradeableRelics, claimable, readyExpeditions, away]);
 
   const next = track.completedCount < track.totalCount ? track.nextObjective : null;
-  const firstAttention = lobby.attention[0];
 
-  function openRoom(room: Room) {
-    if ("tab" in room.route) tabTo(room.route.tab);
-    else go(room.route);
+  const systemLog: string[] = [];
+  if (state.heroes.length === 0) systemLog.push("A sala de espera está vazia. Use o Portal de Invocação.");
+  if (readyExpeditions) systemLog.push(`${readyExpeditions} grupo(s) de expedição retornaram ao Portão.`);
+  if (claimable) systemLog.push(`${claimable} recompensa(s) aguardam no Quadro de Missões.`);
+  if (wounded) systemLog.push(`${wounded} herói(s) em recuperação na Enfermaria.`);
+  if (state.pendingRecruitmentChoice) systemLog.push("Um contrato aguarda sua escolha no Portal.");
+  if (upgradeableRelics) systemLog.push("Uma relíquia pode ser aprimorada no Arsenal.");
+  systemLog.push(`Evento da semana: ${weekly.name}. ${weekly.effects.join(" · ")}.`);
+
+  function heroesList(room: RoomView) {
+    if (room.heroes.length === 0) return <p className="small faint">Ninguém aqui agora.</p>;
+    return (
+      <div className="stack-sm">
+        {room.heroes.map((card) => (
+          <button className="sys-row" key={card.heroId} onClick={() => go({ name: "hero", heroId: card.heroId })} type="button">
+            <strong>{card.heroName}</strong>
+            <span className="tiny muted">
+              {card.onExpedition ? "Em expedição" : card.activityLabel}
+              {card.inFormation ? " · Grupo de ataque" : ""}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
   }
+
+  function facilityBlock(id: FacilityId) {
+    const definition = FACILITY_DEFINITIONS[id];
+    const level = getFacilityLevel(state, id);
+    const cost = getFacilityUpgradeCost(state, id);
+    return (
+      <div className="sys-box stack-sm">
+        <span className="tiny faint">
+          Nível {level}/{definition.maxLevel}
+        </span>
+        <p className="small">{definition.levels[Math.max(0, level - 1)]?.effect}</p>
+        {cost ? (
+          <>
+            <p className="tiny muted">Próximo nível: {definition.levels[level]?.effect}</p>
+            <button
+              className="btn sm arcane"
+              disabled={state.resources.crystals < cost.crystals || state.resources.gold < cost.gold}
+              onClick={() => upgradeFacility(id)}
+              type="button"
+            >
+              Ampliar · ◆ {cost.crystals} · ◈ {cost.gold}
+            </button>
+          </>
+        ) : (
+          <p className="tiny faint">Nível máximo.</p>
+        )}
+      </div>
+    );
+  }
+
+  function roomContent(id: RoomId): { text: string; body?: React.ReactNode; actions: RoomAction[] } {
+    const room = rooms[id];
+    switch (id) {
+      case "portal":
+        return {
+          text: "O círculo responde ao chamado do Mestre. Heróis únicos atendem; nenhum se repete.",
+          actions: [{ label: "Invocar heróis", primary: true, onClick: () => tabTo("portal") }],
+          body: heroesList(room),
+        };
+      case "barracks":
+        return {
+          text: `${state.heroes.length} heróis vivem na guilda. Grupo de ataque: ${formationCount}/5, poder ${getFormationPower(state)}.`,
+          actions: [{ label: "Organizar heróis e grupo", primary: true, onClick: () => tabTo("heroes") }],
+          body: heroesList(room),
+        };
+      case "infirmary": {
+        const rate = getInfirmaryHealRate(state);
+        return {
+          text: `${rate.label}. Ritmo atual: ${Math.round(rate.pctPerMinute * 1000) / 10}% do HP por minuto.${attendant ? "" : " Designe um responsável para acelerar."}`,
+          actions: [{ label: "Entrar na Enfermaria", primary: true, onClick: () => go({ name: "infirmary" }) }],
+          body: (
+            <>
+              {facilityBlock("infirmary")}
+              {heroesList(room)}
+            </>
+          ),
+        };
+      }
+      case "training":
+        return {
+          text: "Os heróis treinam sozinhos, mesmo com o Mestre ausente. O foco de cada um define o que desenvolvem.",
+          actions: [{ label: "Definir focos de treino", primary: true, onClick: () => go({ name: "training" }) }],
+          body: (
+            <>
+              {facilityBlock("trainingGround")}
+              {heroesList(room)}
+            </>
+          ),
+        };
+      case "arsenal":
+        return {
+          text: `Itens no depósito: ${state.inventory.length}${unequipped ? ` (${unequipped} sem dono)` : ""}. Fragmentos de eco: ${state.echoFragments}.`,
+          actions: [
+            { label: "Abrir depósito de armas", primary: true, onClick: () => go({ name: "inventory" }) },
+            { label: "Relicário", onClick: () => go({ name: "relics" }) },
+          ],
+          body: heroesList(room),
+        };
+      case "hall":
+        return {
+          text: claimable ? `${claimable} recompensa(s) prontas no Quadro de Missões.` : "Quadro de missões, mural de registros e a conversa da guilda.",
+          actions: [
+            { label: "Quadro de Missões", primary: true, onClick: () => go({ name: "missions" }) },
+            { label: "Biblioteca", onClick: () => go({ name: "library" }) },
+          ],
+          body: heroesList(room),
+        };
+      case "gate":
+        return {
+          text: `A Masmorra espera no andar ${Math.min(state.towerFloor, 40)}. ${state.activeExpeditions.length ? `${state.activeExpeditions.length} expedição(ões) em campo.` : "Nenhuma expedição em campo."}`,
+          actions: [
+            { label: formationCount ? "Enviar grupo à Masmorra" : "Montar grupo de ataque", primary: true, onClick: () => (formationCount ? tabTo("tower") : tabTo("heroes")) },
+            { label: readyExpeditions ? "Receber expedições" : "Expedições", onClick: () => go({ name: "expeditions" }) },
+          ],
+          body: heroesList(room),
+        };
+    }
+  }
+
+  const content = openRoom ? roomContent(openRoom) : null;
 
   return (
     <div className="stack">
-      <header className="screen-head">
+      <header className="master-bar">
         <div>
-          <span className="eyebrow">Salão da Guilda</span>
-          <h1>Ascensão dos Ecos</h1>
+          <span className="eyebrow">Mestre da Guilda</span>
+          <h1>Sala de Espera</h1>
         </div>
-        <span className="chip gold">Conta nv {state.accountLevel}</span>
+        <div className="master-stats">
+          <span>Nv {state.accountLevel}</span>
+          <span>{state.heroes.length} heróis</span>
+        </div>
       </header>
 
-      {state.heroes.length === 0 ? (
-        <section className="card hero-card stack">
-          <span className="eyebrow">Primeiro passo</span>
-          <h3 style={{ fontSize: 22 }}>A guilda está vazia</h3>
-          <p className="muted">O portal guarda cinco convocações gratuitas e um pacto especial. Chame seus primeiros heróis.</p>
-          <button className="btn primary lg block" onClick={() => tabTo("portal")} type="button">
-            Abrir o Portal
-          </button>
-        </section>
-      ) : next ? (
-        <section className="card hero-card stack">
-          <div className="row between">
-            <span className="eyebrow">Próximo objetivo</span>
-            <span className="chip">
-              {track.completedCount}/{track.totalCount}
-            </span>
-          </div>
-          <h3 style={{ fontSize: 20 }}>{next.title}</h3>
-          <p className="muted small">{next.hint}</p>
-          <Bar max={track.totalCount} tone="gold" value={track.completedCount} />
-          {next.targetTab ? (
-            <button className="btn primary block" onClick={() => go(routeFromLegacyTab(next.targetTab))} type="button">
-              {next.actionLabel ?? "Ir"}
-            </button>
-          ) : null}
-        </section>
-      ) : (
-        <section className="card hero-card stack">
-          <span className="eyebrow">Prontidão</span>
-          <div className="row between">
-            <div>
-              <h3 style={{ fontSize: 20 }}>Andar {state.towerFloor}</h3>
-              <p className="muted small">
-                Formação {formationCount}/5 · poder {power}
-              </p>
-            </div>
-            <button className="btn primary" onClick={() => tabTo("tower")} type="button">
-              Subir
-            </button>
-          </div>
-        </section>
-      )}
+      {next ? (
+        <button className="sys-window quest" onClick={() => (next.targetTab ? go(routeFromLegacyTab(next.targetTab)) : undefined)} type="button">
+          <span className="sys-title">[Missão principal {track.completedCount + 1}/{track.totalCount}]</span>
+          <strong>{next.title}</strong>
+          <span className="small muted">{next.hint}</span>
+        </button>
+      ) : null}
 
-      <section className={`card tone-${weekly.tone === "danger" ? "danger" : "arcane"}`}>
-        <div className="row between">
-          <span className="eyebrow">Evento da semana</span>
-          <span className="chip">sem. {weekly.weekNumber}</span>
-        </div>
-        <h3 style={{ marginTop: 4 }}>{weekly.name}</h3>
-        <p className="small muted" style={{ marginTop: 4 }}>
-          {weekly.effects.join(" · ")}
-        </p>
+      <LobbyScene onHero={(heroId) => go({ name: "hero", heroId })} onOpenRoom={setOpenRoom} rooms={rooms} />
+
+      <section className="sys-window">
+        <span className="sys-title">[Registro do Sistema]</span>
+        <ul className="sys-log">
+          {systemLog.map((line) => (
+            <li key={line}>[{line}]</li>
+          ))}
+        </ul>
+        <p className="tiny faint">{lobby.ambiance}</p>
       </section>
 
-      <SectionTitle title="Salas" />
-      <div className="rooms">
-        {rooms.map((room) => (
-          <button className="room" data-glyph={room.glyph} key={room.id} onClick={() => openRoom(room)} style={{ ["--room" as string]: room.color }} type="button">
-            {room.alert ? <span className={`chip ${room.alert.tone} room-alert`}>{room.alert.label}</span> : null}
-            <span aria-hidden="true" className="room-icon">
-              {room.glyph}
-            </span>
-            <div>
-              <h3>{room.title}</h3>
-              <p className="room-status">{room.status}</p>
-            </div>
-          </button>
-        ))}
-        <button className="room" data-glyph="☰" onClick={() => go({ name: "library" })} style={{ ["--room" as string]: "var(--text-2)" }} type="button">
-          <span aria-hidden="true" className="room-icon">
-            ☰
-          </span>
-          <div>
-            <h3>Biblioteca</h3>
-            <p className="room-status">Bestiário e registros</p>
-          </div>
-        </button>
-      </div>
-
-      {state.heroes.length > 0 ? (
-        <>
-          <SectionTitle title="Pela guilda" aside={<span className="faint small">{lobby.summary.total} heróis</span>} />
-          {firstAttention ? (
-            <button className="notice warning" onClick={() => go({ name: "hero", heroId: firstAttention.heroId })} style={{ textAlign: "left" }} type="button">
-              <span aria-hidden="true">!</span>
-              <span className="grow">
-                <strong>{firstAttention.heroName}</strong> <span className="muted">— {firstAttention.reason}</span>
-              </span>
-            </button>
-          ) : null}
-          <div className="stack-sm">
-            {lobby.groups
-              .flatMap((group) => group.heroes)
-              .slice(0, 6)
-              .map((card) => (
-                <button className="hero-row" key={card.heroId} onClick={() => go({ name: "hero", heroId: card.heroId })} type="button">
-                  <Crest classKey={card.classKey} name={card.heroName} size="sm" />
-                  <span className="meta">
-                    <strong>{card.heroName}</strong>
-                    <span className="small muted ellipsis">
-                      {card.locationLabel} · {card.activityLabel}
-                    </span>
-                  </span>
-                  {card.inFormation ? <span className="chip gold">Formação</span> : card.onExpedition ? <span className="chip arcane">Expedição</span> : null}
+      <Sheet eyebrow="Instalação" onClose={() => setOpenRoom(null)} open={Boolean(openRoom)} system title={openRoom ? `${rooms[openRoom].title}${rooms[openRoom].level ? ` Lv.${rooms[openRoom].level}` : ""}` : ""}>
+        {content ? (
+          <div className="stack">
+            <p className="small">{content.text}</p>
+            {content.body}
+            <div className="stack-sm">
+              {content.actions.map((action) => (
+                <button
+                  className={`btn block ${action.primary ? "primary" : ""}`}
+                  disabled={action.disabled}
+                  key={action.label}
+                  onClick={() => {
+                    setOpenRoom(null);
+                    action.onClick();
+                  }}
+                  type="button"
+                >
+                  {action.label}
                 </button>
               ))}
+            </div>
           </div>
-          <p className="faint small center">{lobby.ambiance}</p>
-        </>
-      ) : null}
+        ) : null}
+      </Sheet>
     </div>
   );
 }
